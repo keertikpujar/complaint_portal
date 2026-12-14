@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, timeline %}
+{% block title %}Track complaint{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Track a complaint</h1>
+  <form method="get" class="track-box">
+    <input name="ref" value="{{ ref }}" placeholder="e.g. GP-2026-00001" aria-label="Complaint ID" required>
+    <button class="btn" type="submit">Track</button>
+  </form>
+</div>
+
+{% if c %}
+<div class="card narrow">
+  <h2>{{ c.ref }} {{ badge(c.status) }}</h2>
+  <dl class="details">
+    <dt>Category</dt><dd>{{ c.category }}</dd>
+    <dt>Gram Panchayat</dt><dd>{{ c.panchayat.label if c.panchayat else '-' }}</dd>
+    <dt>Ward</dt><dd>{{ c.ward }}</dd>
+    <dt>Filed on</dt><dd>{{ c.created_at|dt }}</dd>
+    <dt>Reported by</dt><dd>{{ c.reporters }} {{ 'person' if c.reporters == 1 else 'people' }}</dd>
+    <dt>Last updated</dt><dd>{{ c.updated_at|dt }}</dd>
+  </dl>
+  <h3>Progress</h3>
+  {{ timeline(c.updates, show_by=False) }}
+</div>
+{% endif %}
+{% endblock %}

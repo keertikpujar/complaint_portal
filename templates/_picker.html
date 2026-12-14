@@ -1,0 +1,34 @@
+{# State > District > Taluk/Block > Gram Panchayat. mode='select': choose one GP (sent as panchayat_id).
+   mode='filter': all levels optional (state, district, block, gp). The lists are loaded by static/js/gp_picker.js #}
+{% macro picker(mode='select', init={}) %}
+<div class="gp-picker" data-mode="{{ mode }}" data-init='{{ init|tojson }}'>
+  {% if mode == 'select' %}
+  <label>State / UT
+    <select class="gp-state" required><option value="">Loading...</option></select>
+  </label>
+  <label>District
+    <select class="gp-district" required disabled><option value="">Select district</option></select>
+  </label>
+  <label class="gp-block-wrap">Taluk / Block
+    <select class="gp-block" required disabled><option value="">Select taluk / block</option></select>
+  </label>
+  <label>Gram Panchayat
+    <select class="gp-gp" name="panchayat_id" required disabled><option value="">Select gram panchayat</option></select>
+  </label>
+  {% else %}
+  <label>State / UT
+    <select class="gp-state" name="state"><option value="">Loading...</option></select>
+  </label>
+  <label>District
+    <select class="gp-district" name="district" disabled><option value="">All districts</option></select>
+  </label>
+  <label class="gp-block-wrap">Taluk / Block
+    <select class="gp-block" name="block" disabled><option value="">All taluks / blocks</option></select>
+  </label>
+  <label>Gram Panchayat
+    <select class="gp-gp" name="gp" disabled><option value="">All gram panchayats</option></select>
+  </label>
+  {% endif %}
+  <div class="muted small gp-message" role="status"></div>
+</div>
+{% endmacro %}

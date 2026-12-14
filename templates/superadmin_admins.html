@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% from '_picker.html' import picker %}
+{% from '_macros.html' import csrf %}
+{% block title %}Panchayat admins{% endblock %}
+{% block content %}
+<h1>Gram Panchayat admins</h1>
+<p class="muted">Each Gram Panchayat is run by its own admin, who sees only that Panchayat's complaints and creates its staff.</p>
+<div class="grid-2">
+  <div>
+    <h2>Admins ({{ admins|length }})</h2>
+    {% if admins %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Mobile</th><th>Gram Panchayat</th></tr></thead>
+      <tbody>
+      {% for a in admins %}<tr><td>{{ a.name }}</td><td>{{ a.phone }}</td><td>{{ a.panchayat.label if a.panchayat else '-' }}</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<div class="card empty"><p>No Panchayat admins yet. Create the first one with the form.</p></div>{% endif %}
+  </div>
+  <div class="card">
+    <h2>Create a Panchayat admin</h2>
+    <form method="post" novalidate>
+      {{ csrf() }}
+      <label>Name<input name="name" maxlength="80" value="{{ form.get('name', '') }}" required></label>
+      <label>Mobile number<input name="phone" inputmode="numeric" maxlength="10" value="{{ form.get('phone', '') }}" required></label>
+      <label>Password (min 6 characters)<input name="password" type="password" autocomplete="new-password" required></label>
+      <h3>Gram Panchayat to run</h3>
+      {{ picker('select', init) }}
+      <button class="btn" type="submit">Create admin account</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/gp_picker.js') }}"></script>{% endblock %}

@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Complaint map{% endblock %}
+{% block content %}
+<h1>Complaint map</h1>
+<p class="muted">Complaints that have a location pin. {{ pins|length }} pin{{ '' if pins|length == 1 else 's' }}.</p>
+
+{% if maps_key %}
+  <div id="admin-map" class="map-box tall" hidden></div>
+  <div class="legend">
+    {% for s, color in status_colors.items() %}<span><i style="background: {{ color }}"></i>{{ s }}</span>{% endfor %}
+  </div>
+  <script type="application/json" id="pins-data">{{ data|tojson }}</script>
+  <script type="application/json" id="status-colors">{{ status_colors|tojson }}</script>
+{% else %}
+  <div class="card">
+    <p>The interactive map needs a Google Maps API key (see the README). Until then, every pin opens in Google Maps from this list.</p>
+  </div>
+{% endif %}
+
+<h2>Pinned complaints</h2>
+{% if pins %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Complaint ID</th><th>Category</th><th>Ward</th><th>Status</th><th>Map</th><th></th></tr></thead>
+  <tbody>
+  {% for c in pins %}
+    <tr><td><strong>{{ c.ref }}</strong></td><td>{{ c.category }}</td><td>{{ c.ward }}</td><td>{{ c.status }}</td>
+    <td><a href="https://www.google.com/maps/search/?api=1&amp;query={{ c.latitude }},{{ c.longitude }}" target="_blank" rel="noopener">Open in Google Maps</a></td>
+    <td><a href="{{ url_for('complaint_detail', ref=c.ref) }}">View</a></td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<div class="card empty"><p>No complaint has a location pin yet.</p></div>{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/map_view.js') }}"></script>{% endblock %}

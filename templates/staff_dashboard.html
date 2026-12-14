@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge %}
+{% block title %}My assignments{% endblock %}
+{% block content %}
+<h1>My assigned complaints</h1>
+<div class="stats">
+  <div class="stat"><div class="num">{{ open_items|length }}</div><div>Open</div></div>
+  <div class="stat"><div class="num">{{ done_items|length }}</div><div>Closed</div></div>
+</div>
+
+<h2>Open</h2>
+{% if open_items %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Complaint ID</th><th>Category</th><th>Ward</th><th>Status</th><th>Reports</th><th>Filed on</th><th>Map</th><th></th></tr></thead>
+  <tbody>
+  {% for c in open_items %}
+    <tr>
+      <td><strong>{{ c.ref }}</strong> {% if c.is_overdue %}<span class="badge s-rejected">Overdue</span>{% endif %}</td>
+      <td>{{ c.category }}</td><td>{{ c.ward }}</td><td>{{ badge(c.status) }}</td>
+      <td>{% if c.reporters > 1 %}<span class="count">{{ c.reporters }} people</span>{% else %}1{% endif %}</td><td>{{ c.created_at|dt }}</td>
+      <td>{% if c.has_pin %}<a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ c.latitude }},{{ c.longitude }}" target="_blank" rel="noopener">Directions</a>{% else %}-{% endif %}</td>
+      <td><a href="{{ url_for('complaint_detail', ref=c.ref) }}">Open &amp; update</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<div class="card empty"><p>No open complaints assigned to you.</p></div>{% endif %}
+
+{% if done_items %}
+<h2>Closed</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Complaint ID</th><th>Category</th><th>Ward</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for c in done_items %}
+    <tr><td>{{ c.ref }}</td><td>{{ c.category }}</td><td>{{ c.ward }}</td><td>{{ badge(c.status) }}</td>
+    <td><a href="{{ url_for('complaint_detail', ref=c.ref) }}">View</a></td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endif %}
+{% endblock %}

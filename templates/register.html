@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% from '_picker.html' import picker %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Citizen registration</h1>
+  <form method="post" novalidate>
+    {% from '_macros.html' import csrf %}{{ csrf() }}
+    <label>Full name
+      <input name="name" value="{{ form.get('name', '') }}" maxlength="80" required>
+    </label>
+    <label>Mobile number
+      <input name="phone" value="{{ form.get('phone', '') }}" inputmode="numeric" maxlength="10" placeholder="10-digit number" required>
+    </label>
+    <h3>Your Gram Panchayat</h3>
+    {{ picker('select', init) }}
+    <label>Ward number
+      <select name="ward" required>
+        <option value="">Select ward</option>
+        {% for w in WARDS %}<option value="{{ w }}" {{ 'selected' if form.get('ward') == w }}>Ward {{ w }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Password (min 6 characters)
+      <input name="password" type="password" autocomplete="new-password" required>
+    </label>
+    <label>Confirm password
+      <input name="confirm" type="password" autocomplete="new-password" required>
+    </label>
+    <button class="btn block" type="submit">Create account</button>
+  </form>
+  <p class="muted center">Already registered? <a href="{{ url_for('login') }}">Login</a></p>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/gp_picker.js') }}"></script>{% endblock %}

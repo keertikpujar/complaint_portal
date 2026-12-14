@@ -1,0 +1,8 @@
+venv/
+__pycache__/
+portal.db
+static/uploads/*
+!static/uploads/.gitkeep
+.env
+maps_key.txt
+data/rural-local-body.csv

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf %}
+{% block title %}Manage staff{% endblock %}
+{% block content %}
+<h1>Panchayat staff</h1>
+<div class="grid-2">
+  <div>
+    <h2>Staff members</h2>
+    {% if staff_list %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Mobile</th><th>Active complaints</th></tr></thead>
+      <tbody>
+      {% for s in staff_list %}<tr><td>{{ s.name }}</td><td>{{ s.phone }}</td><td>{{ workload[s.id] }}</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<div class="card empty"><p>No staff yet. Add one using the form.</p></div>{% endif %}
+  </div>
+  <div class="card">
+    <h2>Add staff account</h2>
+    <form method="post" novalidate>
+      {{ csrf() }}
+      <label>Name<input name="name" maxlength="80" required></label>
+      <label>Mobile number<input name="phone" inputmode="numeric" maxlength="10" required></label>
+      <label>Password (min 6 characters)<input name="password" type="password" autocomplete="new-password" required></label>
+      <button class="btn" type="submit">Create staff account</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

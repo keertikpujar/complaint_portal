@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, csrf %}
+{% block title %}All complaints{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>All complaints</h1>
+  <a class="btn ghost" href="{{ url_for('admin_export', q=f.q, status=f.status, category=f.category, ward=f.ward, sort=f.sort, state=f.state) }}">Download CSV</a>
+</div>
+
+<form method="get" class="filters card">
+  <input name="q" value="{{ f.q }}" placeholder="Search complaint ID" aria-label="Search complaint ID">
+  <select name="status" aria-label="Status">
+    <option value="">All statuses</option>
+    {% for s in STATUSES %}<option {{ 'selected' if f.status == s }}>{{ s }}</option>{% endfor %}
+  </select>
+  <select name="category" aria-label="Category">
+    <option value="">All categories</option>
+    {% for c in CATEGORIES %}<option {{ 'selected' if f.category == c }}>{{ c }}</option>{% endfor %}
+  </select>
+  <select name="ward" aria-label="Ward">
+    <option value="">All wards</option>
+    {% for w in WARDS %}<option value="{{ w }}" {{ 'selected' if f.ward == w }}>Ward {{ w }}</option>{% endfor %}
+  </select>
+  {% if states %}
+  <select name="state" aria-label="State">
+    <option value="">All states</option>
+    {% for code, name in states %}<option value="{{ code }}" {{ 'selected' if f.state == code|string }}>{{ name }}</option>{% endfor %}
+  </select>
+  {% endif %}
+  <select name="sort" aria-label="Sort">
+    <option value="">Newest first</option>
+    <option value="reports" {{ 'selected' if f.sort == 'reports' }}>Most reported first</option>
+  </select>
+  <button class="btn" type="submit">Filter</button>
+  <a class="btn ghost" href="{{ url_for('admin_complaints') }}">Reset</a>
+</form>
+
+<p class="muted">{{ items|length }} complaint{{ '' if items|length == 1 else 's' }} found</p>
+
+{% if items %}
+<div class="table-wrap"><table>
+  <thead><tr><th>ID</th>{% if g.user.role == 'superadmin' %}<th>Gram Panchayat</th>{% endif %}<th>Category</th><th>Ward</th><th>Status</th><th>Reports</th><th>Map</th><th>Filed on</th><th>Assigned to / assign</th><th></th></tr></thead>
+  <tbody>
+  {% for c in items %}
+    <tr>
+      <td><strong>{{ c.ref }}</strong> {% if c.is_overdue %}<span class="badge s-rejected">Overdue</span>{% endif %}</td>
+      {% if g.user.role == 'superadmin' %}<td>{{ c.panchayat.label if c.panchayat else '-' }}</td>{% endif %}
+      <td>{{ c.category }}</td><td>{{ c.ward }}</td><td>{{ badge(c.status) }}</td>
+      <td>{% if c.reporters > 1 %}<span class="count">{{ c.reporters }} people</span>{% else %}1{% endif %}</td>
+      <td>{% if c.has_pin %}<a href="https://www.google.com/maps/search/?api=1&amp;query={{ c.latitude }},{{ c.longitude }}" target="_blank" rel="noopener">Pin</a>{% else %}-{% endif %}</td>
+      <td>{{ c.created_at|dt }}</td>
+      <td>
+        {% if c.is_open %}
+        {% set staff_here = staff_map.get(c.panchayat_id, []) %}
+        {% if staff_here %}
+        <form method="post" action="{{ url_for('assign', ref=c.ref) }}" class="assign-form">
+          {{ csrf() }}
+          <select name="staff_id" aria-label="Assign to" required>
+            <option value="">{{ 'Assign...' if not c.staff else 'Reassign...' }}</option>
+            {% for s in staff_here %}<option value="{{ s.id }}" {{ 'selected' if c.assigned_to == s.id }}>{{ s.name }}</option>{% endfor %}
+          </select>
+          <button class="btn small" type="submit">Go</button>
+        </form>
+        {% else %}<span class="muted small">No staff yet</span>{% endif %}
+        {% else %}{{ c.staff.name if c.staff else '-' }}{% endif %}
+      </td>
+      <td><a href="{{ url_for('complaint_detail', ref=c.ref) }}">View</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<div class="card empty"><p>No complaints match these filters.</p></div>{% endif %}
+{% endblock %}
