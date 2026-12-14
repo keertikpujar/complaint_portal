@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var root = document.documentElement;
-  var SIZES = { '-1': '87.5%', '0': '100%', '1': '112.5%', '2': '125%' };
+  var SIZES = { '-1': '87.5%', '0': '100%', '1': '112.5%', '2': '125%','3': '150%' };
 
   function read(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } }
   function write(key, value) { try { window.localStorage.setItem(key, value); } catch (e) { /* private mode */ } }
