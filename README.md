@@ -70,10 +70,6 @@ When a citizen sets the pin on **File complaint** (button, tap on the map, or dr
 4. suggests the **ward**: it takes "Ward N" if the address contains one; otherwise the ward that citizens chose for
    complaints already pinned within 400 m in the same Gram Panchayat.
 
-Honest limits: a level is only filled when the name matches clearly; if the village name is not found, the portal shows
-"Is it one of these Gram Panchayats?" buttons instead of guessing. No open data set with ward boundaries exists for all of India,
-so the ward is a suggestion that gets better as more complaints are pinned; the citizen can always change every field.
-Lookups through OpenStreetMap are rate limited by them: for a busy public site use the Google key.
 
 ## Public transparency page and reports
 
