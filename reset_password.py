@@ -1,12 +1,4 @@
-"""
-Emergency password reset, for example when the SUPER ADMIN forgets the password.
-Run it on the computer (or server console) where the portal is installed:
 
-    python reset_password.py 9999999999 MyNewPassword
-
-It sets the new password directly. Anyone who can run this already controls the
-database, so keep the server account private.
-"""
 import sys
 from app import app, db, User
 

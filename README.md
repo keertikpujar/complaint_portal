@@ -29,7 +29,7 @@ python demo_data.py
 | Panchayat admin | the super admin | sees only the complaints of **their own** Gram Panchayat, assigns staff, makes reports, creates staff |
 | Super admin | created on first start | creates Panchayat admins, sees everything |
 
-First login: super admin **9999999999 / admin123** (set `ADMIN_PHONE` and `ADMIN_PASSWORD` before running on a public server).
+First login: super admin  (set `ADMIN_PHONE` and `ADMIN_PASSWORD` before running on a public server).
 Then: *Panchayat admins* > create an admin for a Gram Panchayat > log in as that admin > *Staff* > create staff.
 If nobody runs a Gram Panchayat yet, its new complaints are shown to the super admin ("no admin yet").
 
@@ -56,6 +56,7 @@ and "Open in Google Maps" / "Get directions" links for every pin. The key only a
 a map on each complaint, and the admin map). Setting it up takes about 20 minutes. Menu names on Google's site change now and then;
 follow the words, not the exact position.
 
+<<<<<<< HEAD
 **A. Create a project**
 1. Open https://console.cloud.google.com and sign in with your Gmail account. Accept the terms if asked.
 2. At the top, click the project name box (next to "Google Cloud") > **New project**. Name it `gram-portal` > **Create**.
@@ -100,6 +101,10 @@ Log in as a citizen > **File complaint**. A map of India appears under "Mark the
 Detecting the current location needs `http://127.0.0.1` / `localhost` or an `https://` website (browsers block it elsewhere).
 The pin must be inside India. If the map cannot load, the form still works with the current-location button.
 Never upload `maps_key.txt` anywhere (it is already in `.gitignore`).
+=======
+
+
+>>>>>>> 3375495770d3d57faae00765c006a6519fce68af
 
 ## Detecting the area from the pin
 
@@ -112,6 +117,7 @@ How it works:
 3. Complaints that other people filed within 600 m are used as a second clue. They give the Gram Panchayat when the names do not,
    and the **ward** (the one most used nearby). The more complaints the portal has, the better the ward suggestion gets.
 
+<<<<<<< HEAD
 Limits you should know about:
 * There is no public map of Gram Panchayat or ward boundaries for all of India, so the ward cannot be calculated from the spot alone.
   Until complaints exist nearby, the ward stays as the citizen chose it.
@@ -119,6 +125,8 @@ Limits you should know about:
   what it is sure about (for example state, district and taluk) and asks the citizen to pick the rest.
 * The coordinates are sent to OpenStreetMap's public service. Their rules allow light use; for a large deployment run your own
   Nominatim server or replace the lookup in `static/js/area_detect.js` (for example with Google's Geocoding API).
+=======
+>>>>>>> 3375495770d3d57faae00765c006a6519fce68af
 
 ## Public transparency page and reports
 
@@ -127,23 +135,6 @@ Limits you should know about:
 * Admin menu **Reports**: pick a month, then **View printable report** (use Print, or Save as PDF) or **Download CSV**
   (opens in Excel; includes State, District, Taluk, Gram Panchayat, ward, latitude, longitude and a Google Maps link).
   Panchayat admins get their own Gram Panchayat; the super admin gets all. CSV files contain citizen names and mobile numbers: keep them private.
-
-## Passwords
-
-* Everyone: **Change password** in the menu.
-* Citizen or staff forgot it: **Forgot password?** on the login page sends a request to their Panchayat admin, who verifies the person
-  and gives a one-time temporary password. A Panchayat admin's request goes to the super admin.
-* Super admin forgot it: run `python reset_password.py <mobile> <new password>` on the computer or server console.
-
-## Upgrading an older database
-
-Starting this version on an older `portal.db` adds the new columns automatically. The old single admin becomes the **super admin**;
-old complaints have no Gram Panchayat and are visible to the super admin only. For a clean start, delete `portal.db`.
-
-## Deploying
-
-Set these environment variables on the host: `SECRET_KEY`, `ADMIN_PHONE`, `ADMIN_PASSWORD`, optionally `GOOGLE_MAPS_API_KEY`
-and `DATABASE_URL`. Do not run `demo_data.py` on a public site. Do not upload `portal.db`, `maps_key.txt` or `static/uploads`.
 
 ## Files
 
