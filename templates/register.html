@@ -13,7 +13,10 @@
       <input name="phone" value="{{ form.get('phone', '') }}" inputmode="numeric" maxlength="10" placeholder="10-digit number" required>
     </label>
     <h3>Your Gram Panchayat</h3>
+    <button class="btn ghost small" type="button" id="btn-detect-area">Find it from my current location</button>
+    <div id="area-note" class="area-note" role="status"></div>
     {{ picker('select', init) }}
+    <p class="muted small">Place names for the automatic fill come from &copy; OpenStreetMap contributors.</p>
     <label>Ward number
       <select name="ward" required>
         <option value="">Select ward</option>
@@ -31,4 +34,7 @@
   <p class="muted center">Already registered? <a href="{{ url_for('login') }}">Login</a></p>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/gp_picker.js') }}"></script>{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/gp_picker.js') }}"></script>
+<script src="{{ url_for('static', filename='js/area_detect.js') }}"></script>
+{% endblock %}

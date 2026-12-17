@@ -1,109 +1,32 @@
 {% extends 'base.html' %}
-{% block title %}Home{% endblock %}
-
-{% macro icon(name) %}
-<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  {% if name == 'Water Supply' %}<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>
-  {% elif name == 'Sanitation & Garbage' %}<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>
-  {% elif name == 'Drainage' %}<path d="M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>
-  {% elif name == 'Street Light' %}<path d="M12 21V10M8 21h8M5 10a7 7 0 0 1 14 0z"/>
-  {% elif name == 'Roads' %}<path d="M8 3 5 21M16 3l3 18M12 4v3M12 10v4M12 17v3"/>
-  {% else %}<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>{% endif %}
-</svg>
-{% endmacro %}
-
-{% block hero %}
-<section class="hero" aria-labelledby="hero-title">
-  <div class="wrap hero-grid">
-    <div class="hero-text">
-      <p class="eyebrow">Citizen services</p>
-      <h1 id="hero-title">Report a village problem. Track it until it is solved.</h1>
-      <p class="lead">File complaints about water, sanitation, drainage, street lights and roads online. Every complaint gets a unique ID, so you can follow its progress at any time.</p>
-      <div class="hero-actions">
-        {% if not g.user %}
-          <a class="btn big" href="{{ url_for('register') }}">Register to file a complaint</a>
-          <a class="btn ghost big" href="{{ url_for('login') }}">Login</a>
-        {% elif g.user.role == 'citizen' %}
-          <a class="btn big" href="{{ url_for('submit') }}">File a new complaint</a>
-          <a class="btn ghost big" href="{{ url_for('my_complaints') }}">My complaints</a>
-        {% else %}
-          <a class="btn big" href="{{ url_for('staff_dashboard') if g.user.role == 'staff' else url_for('admin_dashboard') }}">Go to my dashboard</a>
-        {% endif %}
-      </div>
-    </div>
-    <aside class="track-card" aria-labelledby="track-title">
-      <h2 id="track-title">Track your complaint</h2>
-      <form method="get" action="{{ url_for('track') }}">
-        <label for="track-ref">Complaint ID</label>
-        <input id="track-ref" name="ref" placeholder="e.g. GP-2026-00001" autocomplete="off" required>
-        <button class="btn block" type="submit">Track status</button>
-      </form>
-      <p class="small muted">You received this ID when you filed the complaint. No login is needed to see its progress.</p>
-    </aside>
-  </div>
-</section>
-
-<section class="figures" aria-label="Complaints so far">
-  <div class="wrap figures-in">
-    <div><strong>{{ stats.total }}</strong><span>Complaints filed</span></div>
-    <div><strong>{{ stats.resolved }}</strong><span>Resolved</span></div>
-    <div><strong>{{ stats.pending }}</strong><span>Being worked on</span></div>
-    <div><strong>{{ stats.rate }}%</strong><span>Resolution rate</span></div>
-    <a href="{{ url_for('transparency') }}">Public transparency report &rsaquo;</a>
-  </div>
-</section>
-{% endblock %}
-
 {% block content %}
-<section class="block" aria-labelledby="svc-title">
-  <h2 class="sec-title" id="svc-title">What would you like to report?</h2>
-  <p class="sec-sub">Choose the kind of problem. You will be asked to log in if you have not already.</p>
-  <div class="svc-grid">
-    {% set about = {'Water Supply': 'No water, low pressure, leaking pipes', 'Sanitation & Garbage': 'Uncollected waste, dirty public places',
-                    'Drainage': 'Blocked drains, waterlogging', 'Street Light': 'Lights not working, dark roads',
-                    'Roads': 'Potholes, damaged village roads', 'Other': 'Any other village problem'} %}
-    {% for c in CATEGORIES %}
-    <a class="svc" href="{{ url_for('submit', category=c) }}">
-      <span class="svc-icon">{{ icon(c) }}</span>
-      <span><strong>{{ c }}</strong><small>{{ about[c] }}</small></span>
-    </a>
-    {% endfor %}
+<section class="hero">
+  <h1>Report a village problem. Track it until it is solved.</h1>
+  <p>File complaints about water, sanitation, drainage, street lights and roads online, and follow their progress with a unique complaint ID.</p>
+  <form method="get" action="{{ url_for('track') }}" class="track-box">
+    <input name="ref" placeholder="Enter complaint ID, e.g. GP-2026-00001" aria-label="Complaint ID" required>
+    <button class="btn" type="submit">Track</button>
+  </form>
+  <div class="hero-actions">
+    {% if not g.user %}
+      <a class="btn" href="{{ url_for('register') }}">Register as citizen</a>
+      <a class="btn ghost" href="{{ url_for('login') }}">Login</a>
+    {% elif g.user.role == 'citizen' %}
+      <a class="btn" href="{{ url_for('submit') }}">File a new complaint</a>
+      <a class="btn ghost" href="{{ url_for('my_complaints') }}">My complaints</a>
+    {% else %}
+      <a class="btn" href="{{ url_for('staff_dashboard') if g.user.role == 'staff' else url_for('admin_dashboard') }}">Go to my dashboard</a>
+    {% endif %}
+    <a class="btn ghost" href="{{ url_for('transparency') }}">View public transparency report</a>
   </div>
 </section>
 
-<section class="block" aria-labelledby="charter-title">
-  <h2 class="sec-title" id="charter-title">Citizen charter: what you can expect</h2>
-  <div class="charter">
-    <div><span class="ch-num">1</span><h3>A unique complaint ID</h3><p>Every complaint is registered with its own ID. Keep it to check progress without logging in.</p></div>
-    <div><span class="ch-num">2</span><h3>The right Panchayat</h3><p>Your complaint goes to the admin of the Gram Panchayat you choose, who assigns it to a staff member.</p></div>
-    <div><span class="ch-num">3</span><h3>Updates at every step</h3><p>Each change of status is recorded with the date and a remark, and you are notified.</p></div>
-    <div><span class="ch-num">4</span><h3>Delays are flagged</h3><p>An open complaint that waits more than {{ overdue_days }} days is marked overdue and shown to the Panchayat admin.</p></div>
-    <div><span class="ch-num">5</span><h3>No need to repeat a problem</h3><p>If a neighbour has already reported it, you can add yourself. More reports bring more attention.</p></div>
-    <div><span class="ch-num">6</span><h3>Open results, private details</h3><p>Public figures show how many complaints are solved. Your name and mobile number are never shown.</p></div>
-  </div>
-</section>
-
-<section class="block" aria-labelledby="status-title">
-  <h2 class="sec-title" id="status-title">Understanding complaint status</h2>
-  <ol class="status-flow">
-    <li><span class="badge s-submitted">Submitted</span><p>Received. Waiting for the Panchayat admin.</p></li>
-    <li><span class="badge s-assigned">Assigned</span><p>A staff member has been given the work.</p></li>
-    <li><span class="badge s-in-progress">In Progress</span><p>The staff member is working on it.</p></li>
-    <li><span class="badge s-resolved">Resolved</span><p>The problem has been fixed.</p></li>
-    <li><span class="badge s-rejected">Rejected</span><p>Closed with a reason, for example a duplicate.</p></li>
-  </ol>
-</section>
-
-<section class="block" id="faq" aria-labelledby="faq-title">
-  <h2 class="sec-title" id="faq-title">Frequently asked questions</h2>
-  <div class="faq">
-    <details><summary>Who can file a complaint?</summary><p>Any citizen with a mobile number. Register once, choose your Gram Panchayat and ward, and log in to file complaints.</p></details>
-    <details><summary>How do I find the exact place of the problem?</summary><p>On the complaint form press &ldquo;Use my current location&rdquo; while standing at the problem. The State, District, Taluk, Gram Panchayat and ward are then filled in for you. Please check them, and change them if needed.</p></details>
-    <details><summary>What if I cannot use my location?</summary><p>You can still file the complaint: choose the area from the lists and add a landmark such as &ldquo;near the temple&rdquo;.</p></details>
-    <details><summary>The problem is already reported. What should I do?</summary><p>The form shows open complaints from your ward and category. Press &ldquo;Same problem, add me&rdquo; instead of filing a new one. You will receive all its updates.</p></details>
-    <details><summary>How do I know what happened to my complaint?</summary><p>Use the Track box with your complaint ID, or log in to see My complaints and Notifications.</p></details>
-    <details><summary>Is my mobile number shown to others?</summary><p>No. The public transparency page shows only counts and charts, never names, mobile numbers, descriptions or exact locations.</p></details>
-    <details><summary>I forgot my password.</summary><p>Use &ldquo;Forgot password?&rdquo; on the login page. Your Panchayat admin will verify you and give a one-time temporary password.</p></details>
-  </div>
-</section>
+<h2>How it works</h2>
+<div class="steps">
+  <div class="step"><span class="num">1</span><h3>Register or log in</h3><p>Create a citizen account with your mobile number.</p></div>
+  <div class="step"><span class="num">2</span><h3>Submit complaint</h3><p>Choose a category and ward, describe the issue, add a photo.</p></div>
+  <div class="step"><span class="num">3</span><h3>Admin assigns staff</h3><p>The Panchayat admin sends it to the right staff member.</p></div>
+  <div class="step"><span class="num">4</span><h3>Staff updates status</h3><p>Progress and remarks are added as work happens.</p></div>
+  <div class="step"><span class="num">5</span><h3>You get updates</h3><p>Track with your ID and read notifications on every change.</p></div>
+</div>
 {% endblock %}

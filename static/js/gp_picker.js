@@ -104,53 +104,7 @@
       if (block.value !== '') guard(loadGps(district.value, block.value));
     });
 
-    /* Used by complaint_location.js: fill the lists from a detected place, one level at a time.
-       sel = {state, district, block, gp} (codes). step(level) is awaited after each level is filled,
-       so the page can animate it. Returns the levels that could be selected. */
-    root.gpApply = async function (sel, step) {
-      const done = [];
-      const flash = function (select) {
-        const label = select.closest('label');
-        if (!label) return;
-        label.classList.remove('auto-filled');
-        void label.offsetWidth;                       // restart the animation
-        label.classList.add('auto-filled');
-      };
-      const tell = async function (level, select) {
-        done.push(level);
-        flash(select);
-        if (step) await step(level);
-      };
-      if (!given(sel.state)) return done;
-      state.value = String(sel.state);
-      if (state.value !== String(sel.state)) return done;
-      await loadDistricts(sel.state);
-      await tell('state', state);
-      if (!given(sel.district)) return done;
-      district.value = String(sel.district);
-      if (district.value !== String(sel.district)) return done;
-      await loadBlocks(sel.district);
-      await tell('district', district);
-      if (blockWrap.hidden) {
-        if (step) await step('block-skipped');       // this state has no taluk level
-      } else if (given(sel.block)) {
-        block.value = String(sel.block);
-        if (block.value === String(sel.block)) {
-          await loadGps(sel.district, sel.block);
-          await tell('block', block);
-        }
-      }
-      if (given(sel.gp) && gp.options.length > 1) {
-        gp.value = String(sel.gp);
-        if (gp.value === String(sel.gp)) {
-          await tell('gp', gp);
-          gp.dispatchEvent(new Event('change'));     // lets the "already reported?" box update
-        }
-      }
-      return done;
-    };
-
-    guard((async function () {
+    const ready = (async function () {
       reset(district, ph.district);
       reset(block, ph.block);
       reset(gp, ph.gp);
@@ -161,7 +115,17 @@
         await loadDistricts(init.state, init.district);
         if (given(init.district)) await loadBlocks(init.district, init.block, init.gp);
       }
-    })());
+    })();
+    guard(ready);
+
+    // used by area_detect.js: select state, district, taluk and Gram Panchayat from code
+    root._setValues = async function (v) {
+      try { await ready; } catch (e) { return; }
+      if (!v || !given(v.state)) return;
+      state.value = String(v.state);
+      await loadDistricts(v.state, v.district);
+      if (given(v.district)) await loadBlocks(v.district, v.block, v.gp);
+    };
   }
 
   document.querySelectorAll('.gp-picker').forEach(start);

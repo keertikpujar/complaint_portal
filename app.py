@@ -32,7 +32,7 @@ from sqlalchemy import or_
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import directory
-import geo_match
+import locator
 
 # --------------------------------------------------------------------------
 # Configuration
@@ -222,7 +222,7 @@ def parse_int(value):
 
 
 def phone_ok(phone):
-    return bool(re.fullmatch(r"[6-9]\d{9}", phone or ""))
+    return bool(re.fullmatch(r"[6-9][0-9]{9}", phone or ""))
 
 
 def home_for(user):
@@ -524,63 +524,40 @@ def api_gps():
                          block_code=request.args.get("block", type=int) or 0)
 
 
-# --------------------------------------------------------------------------
-# Detect the area of a map pin: State > District > Taluk > Gram Panchayat > Ward
-# --------------------------------------------------------------------------
-_last_locate = {}                                   # user id -> time of the last lookup (simple rate limit)
+def nearby_pins(lat, lng):
+    """Complaints with a map pin close to this spot, nearest first (a hint for the Gram Panchayat and ward)."""
+    dlat = 0.0075                                          # about 830 m
+    dlng = dlat / max(math.cos(math.radians(lat)), 0.2)
+    rows = Complaint.query.filter(
+        Complaint.panchayat_id.isnot(None), Complaint.latitude.between(lat - dlat, lat + dlat),
+        Complaint.longitude.between(lng - dlng, lng + dlng)).all()
+    near = []
+    for c in rows:
+        metres = locator.distance_metres(lat, lng, c.latitude, c.longitude)
+        if metres <= locator.NEAR_METRES:
+            near.append({"panchayat_id": c.panchayat_id, "ward": c.ward, "distance": metres})
+    near.sort(key=lambda n: n["distance"])
+    return near[:50]
 
 
 @app.route("/api/locate")
-@login_required("citizen")
 def api_locate():
-    """JSON: the official State/District/Taluk/Gram Panchayat (and a ward suggestion) for a pin.
-    The browser may send the address names it got from Google (c=...); without them the server asks OpenStreetMap."""
-    lat, lng, error = parse_coords(request.args.get("lat"), request.args.get("lng"))
-    if error or lat is None:
-        return jsonify({"ok": False, "error": error or "No location given."}), 400
-    now = datetime.now()
-    last = _last_locate.get(g.user.id)
-    if last and (now - last).total_seconds() < 0.6:
-        return jsonify({"ok": False, "error": "Please wait a moment and try again."}), 429
-    _last_locate[g.user.id] = now
-
-    names, address, source = [], "", "google"
-    raw = request.args.get("c", "")
-    if raw and len(raw) <= 6000:
-        try:
-            names = geo_match.names_from_google(json.loads(raw))
-            address = (request.args.get("addr") or "")[:240]
-        except ValueError:
-            names = []
-    if not names:
-        source = "openstreetmap"
-        try:
-            names, address = geo_match.reverse_nominatim(lat, lng)
-        except Exception:                            # no internet, blocked, timeout ...
-            return jsonify({"ok": False, "error": "Could not read the address of this spot. Please choose the "
-                                                  "State, District, Taluk and Gram Panchayat yourself."}), 502
+    """Suggest State, District, Taluk, Gram Panchayat and ward for a map pin (the citizen confirms)."""
+    lat = request.args.get("lat", type=float)
+    lng = request.args.get("lng", type=float)
+    if lat is None or lng is None or not (INDIA_LAT[0] <= lat <= INDIA_LAT[1] and INDIA_LNG[0] <= lng <= INDIA_LNG[1]):
+        return jsonify({"error": "The spot must be inside India."}), 400
+    address = {}
     try:
-        found = geo_match.match_address(names)
+        data = json.loads(request.args.get("address", "")[:3000] or "{}")
+    except ValueError:
+        data = {}
+    if isinstance(data, dict):                             # place names found by OpenStreetMap, if the browser got them
+        address = {str(k)[:40]: v[:100] for k, v in list(data.items())[:40] if isinstance(v, str)}
+    try:
+        return jsonify(locator.locate(lat, lng, address, nearby_pins(lat, lng)))
     except directory.DirectoryMissing as e:
-        return jsonify({"ok": False, "error": str(e)}), 503
-
-    # ward: written in the address, or the ward of complaints already pinned right next to this spot
-    ward, ward_source, ward_detail = geo_match.ward_from_names(names, WARDS), None, ""
-    if ward:
-        ward_source, ward_detail = "address", "Ward " + ward + " (named in the map address)"
-    elif found["gp"]:
-        rows = (db.session.query(Complaint.ward, Complaint.latitude, Complaint.longitude)
-                .filter(Complaint.panchayat_id == found["gp"]["code"], Complaint.latitude.isnot(None))
-                .order_by(Complaint.id.desc()).limit(500).all())
-        ward, count = geo_match.ward_from_neighbours(rows, lat, lng)
-        if ward in WARDS:
-            ward_source = "neighbours"
-            ward_detail = f"Ward {ward} (same as {count} complaint{'s' if count != 1 else ''} pinned within 400 m)"
-        else:
-            ward = None
-    found.update({"ok": True, "address": address, "source": source,
-                  "ward": {"value": ward, "source": ward_source, "detail": ward_detail} if ward else None})
-    return jsonify(found)
+        return jsonify({"error": str(e)}), 503
 
 
 # --------------------------------------------------------------------------
@@ -588,12 +565,7 @@ def api_locate():
 # --------------------------------------------------------------------------
 @app.route("/")
 def index():
-    total = Complaint.query.count()
-    resolved = Complaint.query.filter_by(status="Resolved").count()
-    pending = Complaint.query.filter(Complaint.status.notin_(["Resolved", "Rejected"])).count()
-    stats = {"total": total, "resolved": resolved, "pending": pending,
-             "rate": round(100 * resolved / total) if total else 0}
-    return render_template("index.html", stats=stats, overdue_days=OVERDUE_DAYS)
+    return render_template("index.html")
 
 
 @app.route("/track")
@@ -923,9 +895,7 @@ def submit():
         db.session.commit()
         flash(f"Complaint submitted. Your complaint ID is {c.ref}. Keep it to track progress.", "success")
         return redirect(url_for("complaint_detail", ref=c.ref))
-    category = request.args.get("category", "")
-    form = {"ward": g.user.ward, "panchayat_id": g.user.panchayat_id,
-            "category": category if category in CATEGORIES else ""}
+    form = {"ward": g.user.ward, "panchayat_id": g.user.panchayat_id}
     return render_template("submit.html", form=form, init=picker_init(g.user.panchayat_id))
 
 
@@ -1232,7 +1202,7 @@ def admin_map():
 # --------------------------------------------------------------------------
 def parse_month(value):
     """'2026-11' -> (first moment of November, first moment of December), or None if invalid."""
-    m = re.fullmatch(r"(\d{4})-(0[1-9]|1[0-2])", value or "")
+    m = re.fullmatch(r"([0-9]{4})-(0[1-9]|1[0-2])", value or "")
     if not m or not 2000 <= int(m.group(1)) <= 2100:
         return None
     year, month = int(m.group(1)), int(m.group(2))

@@ -78,3 +78,8 @@ def name_of(kind, code):
         return None
     rows = _query(f"SELECT name FROM {kind} WHERE code = ?", (code,))
     return rows[0][0] if rows else None
+
+
+def gps_in_district(district_code):
+    """Every Gram Panchayat of a district as (code, name, block_code or None)."""
+    return _query("SELECT code, name, block_code FROM gp WHERE district_code = ?", (district_code,))

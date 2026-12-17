@@ -14,10 +14,26 @@
   <h1>File a complaint</h1>
   <form method="post" enctype="multipart/form-data" novalidate>
     {% from '_macros.html' import csrf %}{{ csrf() }}
-    <h3>Where is the problem?</h3>
+    <div class="location-box">
+      <strong>1. Mark the spot</strong>
+      <p class="muted small">Stand at the problem and press the button. The staff can then find the exact spot, and the area below is filled in for you.{% if maps_key %} You can also tap the map or drag the pin.{% endif %}</p>
+      <div class="btn-row">
+        <button class="btn ghost small" type="button" id="btn-locate">Use my current location</button>
+        <button class="btn ghost small" type="button" id="btn-clear" hidden>Remove pin</button>
+      </div>
+      <div id="loc-status" class="muted small" role="status"></div>
+      <a id="loc-link" class="small" href="#" target="_blank" rel="noopener" hidden>Check this spot on Google Maps</a>
+      <div id="loc-map" class="map-box" hidden></div>
+      <input type="hidden" name="latitude" id="loc-lat" value="{{ form.get('latitude', '') }}">
+      <input type="hidden" name="longitude" id="loc-lng" value="{{ form.get('longitude', '') }}">
+    </div>
+
+    <h3>2. Check the Gram Panchayat <span class="muted small">(filled in from the spot)</span></h3>
+    <div id="area-note" class="area-note" role="status">Press "Use my current location" above and the State, District, Taluk, Gram Panchayat and ward are filled in for you to check. You can also choose them yourself.</div>
     {{ picker('select', init) }}
-    <label id="ward-label">Ward
-      <select name="ward" id="ward-select" required>
+    <p class="muted small">Place names for the automatic fill come from &copy; OpenStreetMap contributors.</p>
+    <label>Ward
+      <select name="ward" required>
         <option value="">Select ward</option>
         {% for w in WARDS %}<option value="{{ w }}" {{ 'selected' if form.get('ward') == w }}>Ward {{ w }}</option>{% endfor %}
       </select>
@@ -25,42 +41,6 @@
     <label>Landmark (optional)
       <input name="location" value="{{ form.get('location', '') }}" maxlength="120" placeholder="e.g. Near the temple, main road">
     </label>
-
-    <div class="location-box">
-      <strong>Location on the map</strong>
-      <p class="muted small">Stand at the problem and press the button. The State, District, Taluk, Gram Panchayat and Ward are then filled in for you; please check them.{% if maps_key %} You can also tap the map or drag the pin.{% endif %}</p>
-      <div class="btn-row">
-        <button class="btn ghost small" type="button" id="btn-locate">Use my current location</button>
-        <button class="btn ghost small" type="button" id="btn-detect" hidden>Detect area again</button>
-        <button class="btn ghost small" type="button" id="btn-clear" hidden>Remove pin</button>
-      </div>
-      <div id="loc-status" class="muted small" role="status"></div>
-
-      <!-- Detection animation: radar + step list. Shown while the area of the pin is being detected. -->
-      <div id="detect" class="detect" hidden>
-        <div class="radar" id="radar" aria-hidden="true">
-          <div class="radar-grid"></div>
-          <div class="radar-sweep"></div>
-          <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
-          <div class="radar-pin"></div>
-          <div class="radar-coords" id="radar-coords"></div>
-        </div>
-        <ol class="detect-steps" id="detect-steps" aria-live="polite">
-          <li data-step="locate"><i></i><span>Spot found</span><b></b></li>
-          <li data-step="address"><i></i><span>Reading the address</span><b></b></li>
-          <li data-step="state"><i></i><span>State / UT</span><b></b></li>
-          <li data-step="district"><i></i><span>District</span><b></b></li>
-          <li data-step="block"><i></i><span>Taluk / Block</span><b></b></li>
-          <li data-step="gp"><i></i><span>Gram Panchayat</span><b></b></li>
-          <li data-step="ward"><i></i><span>Ward</span><b></b></li>
-        </ol>
-      </div>
-      <div id="detect-suggest" class="chips" hidden></div>
-      <a id="loc-link" class="small" href="#" target="_blank" rel="noopener" hidden>Check this spot on Google Maps</a>
-      <div class="map-frame"><div id="loc-map" class="map-box" hidden></div><div class="map-scan" id="map-scan" hidden><span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span><div class="radar-sweep"></div></div></div>
-      <input type="hidden" name="latitude" id="loc-lat" value="{{ form.get('latitude', '') }}">
-      <input type="hidden" name="longitude" id="loc-lng" value="{{ form.get('longitude', '') }}">
-    </div>
 
     <label>Category
       <select name="category" required>
@@ -82,6 +62,7 @@
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/gp_picker.js') }}"></script>
 <script src="{{ url_for('static', filename='js/complaint_location.js') }}"></script>
+<script src="{{ url_for('static', filename='js/area_detect.js') }}"></script>
 <script>
 (function () {
   const category = document.querySelector('select[name=category]');

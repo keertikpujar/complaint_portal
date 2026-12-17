@@ -6,7 +6,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
   const charts = {{ charts|tojson }};
-  const palette = ['#15407a', '#e0a526', '#3b7dd8', '#7a4fb5', '#c9503c', '#7f8c8d'];
+  const palette = ['#2f7d5b', '#e0a526', '#3b7dd8', '#7a4fb5', '#c9503c', '#7f8c8d'];
 
   if (window.Chart) {
     new Chart(document.getElementById('statusChart'), {
@@ -16,7 +16,7 @@
     });
     new Chart(document.getElementById('categoryChart'), {
       type: 'bar',
-      data: { labels: charts.category.labels, datasets: [{ data: charts.category.values, backgroundColor: '#15407a' }] },
+      data: { labels: charts.category.labels, datasets: [{ data: charts.category.values, backgroundColor: '#2f7d5b' }] },
       options: { maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } },
                  scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
     });

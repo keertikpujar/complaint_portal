@@ -49,74 +49,76 @@ To refresh it with newer data:
 
 States with only two panchayat levels (for example Goa, Sikkim, Manipur) have no taluk step; the portal skips it.
 
-## Google Maps
+## Google Maps (optional: the portal works without it)
 
-Works in two modes:
-* **No key (default):** "Use my current location" fills the coordinates; every pin has an "Open in Google Maps" and a
-  "Get directions" link. No setup, no cost.
-* **With a Google Maps key:** the complaint form also shows a map (tap or drag the pin), complaint pages show a map,
-  and admins get a map of all complaints (menu: *Map*).
+Without a key you already get: the "Use my current location" button, the automatic State/District/Taluk/Gram Panchayat fill,
+and "Open in Google Maps" / "Get directions" links for every pin. The key only adds the **interactive map** (tap or drag the pin,
+a map on each complaint, and the admin map). Setting it up takes about 20 minutes. Menu names on Google's site change now and then;
+follow the words, not the exact position.
 
-### Switching on the map: step by step (no experience needed)
+**A. Create a project**
+1. Open https://console.cloud.google.com and sign in with your Gmail account. Accept the terms if asked.
+2. At the top, click the project name box (next to "Google Cloud") > **New project**. Name it `gram-portal` > **Create**.
+3. Make sure `gram-portal` is the selected project (its name shows in the top bar).
 
-You do this once. It takes about 10 minutes. You need a Google account and a debit/credit card
-(Google asks for one to turn on Maps; the card is only charged if you go over the free monthly usage,
-and a small college project normally stays inside it. Check the current prices at
-https://mapsplatform.google.com/pricing/ and you can set a budget alert in step 6).
+**B. Turn on billing (Google requires it for Maps, even though small use stays inside the free monthly allowance)**
+1. Menu (three lines, top left) > **Billing** > **Link a billing account** (or **Create account**).
+2. Choose country India and add a debit/credit card. Google may verify the card, and new accounts sometimes get free trial credit; read what the screen says.
+3. Protect yourself from surprise bills: Billing > **Budgets & alerts** > **Create budget**, for example 100 rupees with email alerts. (Alerts only warn; they do not stop charges.)
+4. Better, put a hard daily limit: menu > **APIs & Services** > **Enabled APIs & services** > **Maps JavaScript API** > **Quotas & System Limits** > set a low daily limit for map loads if the option is shown (for example 200 a day).
 
-1. **Open Google Cloud.** Go to https://console.cloud.google.com and sign in with your Google account.
-   Accept the terms if it asks.
-2. **Create a project.** Click the project name at the top left (it may say "Select a project") > **New project**.
-   Name it `gram-portal` > **Create**. Make sure this project is selected at the top.
-3. **Turn on billing.** Menu (three lines, top left) > **Billing** > **Link a billing account** (or **Create account**)
-   and enter your card details. Without this the map shows "For development purposes only" or fails to load.
-4. **Turn on two services.** Menu > **APIs & Services** > **Library**. Search for each name below, open it and click **Enable**:
-   * **Maps JavaScript API** (shows the map)
-   * **Geocoding API** (reads the address of the pin, used to auto-select State, District, Taluk, Gram Panchayat)
-5. **Create the key.** Menu > **APIs & Services** > **Credentials** > **Create credentials** > **API key**.
-   A key like `AIzaSy...` appears. Click **Copy**, then click **Edit API key** and do this on the next page:
-   * *Application restrictions* > **Websites** > **Add** these two lines, one at a time:
-     `http://127.0.0.1:5000/*` and `http://localhost:5000/*`
-     (when you put the portal online, also add your real address, for example `https://yourportal.example/*`)
-   * *API restrictions* > **Restrict key** > tick **Maps JavaScript API** and **Geocoding API** > **OK** > **Save**.
-   Restricting the key matters: otherwise anybody who finds it can use it on your bill. Settings can take up to 5 minutes to apply.
-6. **(Recommended) Budget alert.** Menu > **Billing** > **Budgets & alerts** > **Create budget** > for example 500 rupees. You get an e-mail if you get near it.
-7. **Give the key to the portal.** In the portal folder (the one that has `app.py`) create a text file named exactly
-   `maps_key.txt`. Paste the key into it: just the key, nothing else, no quotes. Save.
-   (On Windows make sure it is not `maps_key.txt.txt`: in File Explorer turn on View > Show > File name extensions.)
-   Alternative: set the environment variable `GOOGLE_MAPS_API_KEY`.
-8. **Restart the portal.** In the VS Code terminal press `Ctrl + C`, then run `python app.py` again, and open
-   http://127.0.0.1:5000 (use this address, not your computer's network address).
-9. **Test.** Log in as a citizen > **File complaint** > **Use my current location**. You should see the map zoom in,
-   a radar animation, and the State, District, Taluk, Gram Panchayat and Ward fill in by themselves.
+**C. Turn on the Maps API**
+1. Menu > **APIs & Services** > **Library**.
+2. Search **Maps JavaScript API** > click it > **Enable**.
 
-If something goes wrong:
+**D. Create the key**
+1. Menu > **APIs & Services** > **Credentials** > **+ Create credentials** > **API key**.
+2. Copy the key (it starts with `AIza`). Do not close the box yet.
 
-| What you see | Reason and fix |
+**E. Restrict the key (important: the key is visible in the web page, so only your site must be able to use it)**
+1. Click the key's name (or "Edit API key").
+2. **Application restrictions** > **Websites** > **Add**: `http://127.0.0.1:5000/*` and add another: `http://localhost:5000/*`.
+   When you put the portal on the internet, add its address too, for example `https://yourname.pythonanywhere.com/*`.
+3. **API restrictions** > **Restrict key** > tick only **Maps JavaScript API** > **OK**.
+4. **Save**. It can take up to 5 minutes to start working.
+
+**F. Give the key to the portal**
+1. In VS Code: File > New File. Paste the key and nothing else (no quotes, no spaces, no extra lines).
+2. Save it as `maps_key.txt` in the same folder as `app.py`. Windows can hide extensions: make sure the file is not called `maps_key.txt.txt`.
+3. Stop the portal (Ctrl + C in the terminal) and start it again: `python app.py`.
+
+**G. Check it**
+Log in as a citizen > **File complaint**. A map of India appears under "Mark the spot". Press **Use my current location**: the map zooms in and a pin appears.
+
+| Problem | What to do |
 |---|---|
-| No map, only the current-location button | The key file is missing, has extra characters, or the portal was not restarted. |
-| Map says "This page can't load Google Maps correctly" or is grey | Billing not enabled (step 3), Maps JavaScript API not enabled (step 4) or the website list in step 5 does not contain `http://127.0.0.1:5000/*`. |
-| Map works but the area is not auto-filled well | Enable the **Geocoding API** (step 4) and include it in the key's API restrictions. The portal then falls back to OpenStreetMap, which is less exact. |
-| "Location permission was blocked" | Click the lock icon next to the address bar > allow Location. |
-| Location detection does nothing on a phone using your computer's network address | Browsers allow location only on `127.0.0.1`, `localhost` or `https://` sites. |
+| No map, only the buttons | The key is missing, misspelled, or the file is named wrongly. Restart the portal after saving it. |
+| Map is grey or says "for development purposes only" | Billing is not active on the project, or the Maps JavaScript API is not enabled. |
+| Message about "RefererNotAllowed" in the browser console | Step E: the website address you opened is not in the list. Open the portal as http://127.0.0.1:5000 exactly as written. |
+| Worked, then stopped | You hit your daily limit, or Google blocked the key: look under APIs & Services > Metrics. |
 
-The pin must be inside India. Without a key the portal still works: the current-location button fills the pin, and the
-State, District, Taluk, Gram Panchayat detection runs through OpenStreetMap (no key, needs internet).
+Detecting the current location needs `http://127.0.0.1` / `localhost` or an `https://` website (browsers block it elsewhere).
+The pin must be inside India. If the map cannot load, the form still works with the current-location button.
+Never upload `maps_key.txt` anywhere (it is already in `.gitignore`).
 
-### Automatic area detection (State, District, Taluk, Gram Panchayat, Ward)
+## Detecting the area from the pin
 
-When a citizen sets the pin on **File complaint** (button, tap on the map, or dragging the pin), the portal:
+When the citizen marks the spot, the portal suggests the **State, District, Taluk, Gram Panchayat and ward** and shows what it found.
+It is only a suggestion: the citizen checks it and can change any list.
 
-1. zooms the map into the spot with a radar animation and a step list,
-2. reads the address of the pin (Google Geocoder in the browser if there is a key, otherwise OpenStreetMap through the server),
-3. compares the place names with the official Local Government Directory (`geo_match.py`) and selects State > District > Taluk > Gram Panchayat,
-4. suggests the **ward**: it takes "Ward N" if the address contains one; otherwise the ward that citizens chose for
-   complaints already pinned within 400 m in the same Gram Panchayat.
+How it works:
+1. The browser asks OpenStreetMap (Nominatim, free, no key) which places are at the spot.
+2. Those names are matched with the official list in `data/directory.db`. Spellings do not have to be exact ("Bagalkote", "Badami Taluk").
+3. Complaints that other people filed within 600 m are used as a second clue. They give the Gram Panchayat when the names do not,
+   and the **ward** (the one most used nearby). The more complaints the portal has, the better the ward suggestion gets.
 
-Honest limits: a level is only filled when the name matches clearly; if the village name is not found, the portal shows
-"Is it one of these Gram Panchayats?" buttons instead of guessing. No open data set with ward boundaries exists for all of India,
-so the ward is a suggestion that gets better as more complaints are pinned; the citizen can always change every field.
-Lookups through OpenStreetMap are rate limited by them: for a busy public site use the Google key.
+Limits you should know about:
+* There is no public map of Gram Panchayat or ward boundaries for all of India, so the ward cannot be calculated from the spot alone.
+  Until complaints exist nearby, the ward stays as the citizen chose it.
+* OpenStreetMap does not name every village. When the village is missing or the name is used by several taluks, the portal fills in
+  what it is sure about (for example state, district and taluk) and asks the citizen to pick the rest.
+* The coordinates are sent to OpenStreetMap's public service. Their rules allow light use; for a large deployment run your own
+  Nominatim server or replace the lookup in `static/js/area_detect.js` (for example with Google's Geocoding API).
 
 ## Public transparency page and reports
 
@@ -148,10 +150,10 @@ and `DATABASE_URL`. Do not run `demo_data.py` on a public site. Do not upload `p
 ```
 app.py               routes, models, security
 directory.py         lookups in data/directory.db
-geo_match.py         pin address -> State / District / Taluk / Gram Panchayat / ward suggestion
+locator.py           suggests State/District/Taluk/Gram Panchayat/ward for a map pin
 build_directory.py   builds data/directory.db from the LGD file
 data/directory.db    State > District > Taluk > Gram Panchayat (all India)
-static/js/           picker (gp_picker.js) and Google Maps scripts
+static/js/           picker (gp_picker.js), area detection (area_detect.js), Google Maps scripts
 templates/           HTML pages
 reset_password.py    emergency password reset
 demo_data.py         optional sample data

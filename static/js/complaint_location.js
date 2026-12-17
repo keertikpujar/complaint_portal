@@ -1,8 +1,6 @@
 /* "Where is the problem?" box on the complaint form:
    - "Use my current location" asks the browser for the device position (works without any key)
-   - with a Google Maps key you also get a map: tap it or drag the pin to the exact spot.
-   Every time the pin is set, the area is detected: State > District > Taluk > Gram Panchayat > Ward
-   are selected automatically (with a radar animation and a step list). The citizen can still change them. */
+   - with a Google Maps key you also get a map: tap it or drag the pin to the exact spot. */
 (function () {
   'use strict';
   const lat = document.getElementById('loc-lat');
@@ -13,19 +11,9 @@
   const mapEl = document.getElementById('loc-map');
   const btnLocate = document.getElementById('btn-locate');
   const btnClear = document.getElementById('btn-clear');
-  const btnDetect = document.getElementById('btn-detect');
-  const panel = document.getElementById('detect');
-  const radar = document.getElementById('radar');
-  const radarCoords = document.getElementById('radar-coords');
-  const stepsEl = document.getElementById('detect-steps');
-  const suggest = document.getElementById('detect-suggest');
-  const mapScan = document.getElementById('map-scan');
-  const wardSelect = document.getElementById('ward-select');
-  const pickerRoot = document.querySelector('.gp-picker');
-  const LOCATE_URL = '/api/locate';
   let map = null;
   let marker = null;
-  let runId = 0;                                   // a newer detection cancels an older one
+  let quiet = false;               // true while restoring a pin after a form error
 
   const ERRORS = {
     1: 'Location permission was blocked. Allow location for this site in your browser settings and try again.',
@@ -37,7 +25,7 @@
     if (!map) return;
     const pos = { lat: la, lng: ln };
     if (!marker) {
-      marker = await GPMaps.addMarker(map, pos, { draggable: true, title: 'Problem location', pulse: true });
+      marker = await GPMaps.addMarker(map, pos, { draggable: true, title: 'Problem location' });
       marker.addListener('dragend', function () {
         const p = marker.position;
         setPoint(GPMaps.latOf(p), GPMaps.lngOf(p), null, false);
@@ -45,11 +33,11 @@
     } else {
       marker.position = pos;
     }
-    if (map.getZoom() < 16) await GPMaps.flyTo(map, pos, 17);     // animated zoom-in to the spot
-    else map.panTo(pos);
+    map.setCenter(pos);
+    if (map.getZoom() < 16) map.setZoom(17);
   }
 
-  function setPoint(la, ln, accuracy, moveMarker, skipDetect) {
+  function setPoint(la, ln, accuracy, moveMarker) {
     lat.value = la.toFixed(6);
     lng.value = ln.toFixed(6);
     status.textContent = 'Pin set: ' + la.toFixed(5) + ', ' + ln.toFixed(5) +
@@ -57,9 +45,8 @@
     link.href = GPMaps.viewLink(la.toFixed(6), ln.toFixed(6));
     link.hidden = false;
     btnClear.hidden = false;
-    btnDetect.hidden = false;
     if (moveMarker !== false) showMarker(la, ln);
-    if (!skipDetect) detectArea(la, ln);
+    if (!quiet) document.dispatchEvent(new CustomEvent('pin-set', { detail: { lat: la, lng: ln } }));
   }
 
   function clearPoint() {
@@ -68,141 +55,8 @@
     status.textContent = 'No location pin yet.';
     link.hidden = true;
     btnClear.hidden = true;
-    btnDetect.hidden = true;
-    runId++;
-    panel.hidden = true;
-    suggest.hidden = true;
-    mapScan.hidden = true;
     if (marker) { marker.map = null; marker = null; }
   }
-
-  // ------------------------------------------------------------------ area detection
-  const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
-  const li = function (name) { return stepsEl.querySelector('[data-step="' + name + '"]'); };
-
-  function stepState(name, state, text) {
-    const item = li(name);
-    if (!item) return;
-    item.className = state || '';
-    item.querySelector('b').textContent = text || '';
-  }
-
-  function resetSteps() {
-    stepsEl.querySelectorAll('li').forEach(function (item) { item.className = ''; item.querySelector('b').textContent = ''; });
-    radar.className = 'radar';
-    suggest.hidden = true;
-    suggest.textContent = '';
-  }
-
-  function wardOption(value) {
-    return wardSelect && Array.prototype.some.call(wardSelect.options, function (o) { return o.value === String(value); });
-  }
-
-  function showSuggestions(list, selBase) {
-    suggest.textContent = '';
-    if (!list || !list.length) { suggest.hidden = true; return; }
-    const label = document.createElement('span');
-    label.textContent = 'Is it one of these Gram Panchayats?';
-    suggest.appendChild(label);
-    list.forEach(function (g) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = g.name;
-      b.addEventListener('click', function () {
-        suggest.hidden = true;
-        if (pickerRoot && pickerRoot.gpApply) pickerRoot.gpApply(Object.assign({}, selBase, { gp: g.code }));
-      });
-      suggest.appendChild(b);
-    });
-    suggest.hidden = false;
-  }
-
-  async function detectArea(la, ln) {
-    const me = ++runId;
-    const alive = function () { return me === runId; };
-    resetSteps();
-    panel.hidden = false;
-    radarCoords.textContent = la.toFixed(4) + ', ' + ln.toFixed(4);
-    if (map) mapScan.hidden = false;
-    stepState('locate', 'done', la.toFixed(4) + ', ' + ln.toFixed(4));
-    stepState('address', 'active');
-    await sleep(400);
-
-    // 1. names of the place: Google (in the browser) when there is a key, else the server asks OpenStreetMap
-    let url = LOCATE_URL + '?lat=' + la.toFixed(6) + '&lng=' + ln.toFixed(6);
-    if (GPMaps.hasKey) {
-      const geo = await GPMaps.reverseGeocode({ lat: la, lng: ln });
-      if (geo) url += '&c=' + encodeURIComponent(JSON.stringify(geo.components)) + '&addr=' + encodeURIComponent(geo.address || '');
-    }
-    let data = null;
-    try {
-      const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-      data = await res.json();
-    } catch (e) {
-      data = { ok: false, error: 'Could not reach the server. Please choose the area yourself.' };
-    }
-    if (!alive()) return;
-    mapScan.hidden = true;
-    radar.classList.add('found');
-    if (!data.ok) {
-      stepState('address', 'skip', 'not available');
-      status.textContent = data.error || 'Could not detect the area. Please choose it from the lists.';
-      return;
-    }
-    stepState('address', 'done', data.address ? data.address.split(',').slice(0, 2).join(',') : '');
-
-    // 2. fill the lists one level at a time, with the step list ticking along
-    const sel = {
-      state: data.state && data.state.code, district: data.district && data.district.code,
-      block: data.block ? data.block.code : undefined, gp: data.gp && data.gp.code
-    };
-    const names = {
-      state: data.state && data.state.name, district: data.district && data.district.name,
-      block: data.block && data.block.name, gp: data.gp && data.gp.name
-    };
-    ['state', 'district', 'block', 'gp'].forEach(function (l) { if (names[l]) stepState(l, 'active'); });
-    let done = [];
-    if (pickerRoot && pickerRoot.gpApply && sel.state) {
-      done = await pickerRoot.gpApply(sel, async function (level) {
-        if (!alive()) return;
-        if (level === 'block-skipped') { stepState('block', 'skip', 'not used in this state'); return; }
-        stepState(level, 'done', names[level] || '');
-        await sleep(280);
-      });
-    }
-    if (!alive()) return;
-    ['state', 'district', 'block', 'gp'].forEach(function (l) {
-      const item = li(l);
-      if (!item.classList.contains('done') && !item.classList.contains('skip')) stepState(l, 'skip', 'choose manually');
-    });
-
-    // 3. ward
-    stepState('ward', 'active');
-    await sleep(300);
-    if (!alive()) return;
-    if (data.ward && data.ward.value && wardOption(data.ward.value) && wardSelect) {
-      wardSelect.value = String(data.ward.value);
-      wardSelect.dispatchEvent(new Event('change'));
-      const label = document.getElementById('ward-label');
-      if (label) { label.classList.remove('auto-filled'); void label.offsetWidth; label.classList.add('auto-filled'); }
-      stepState('ward', 'done', 'Ward ' + data.ward.value);
-    } else {
-      stepState('ward', 'skip', 'please choose');
-    }
-    radar.classList.add('done');
-
-    const complete = done.indexOf('gp') !== -1;
-    status.textContent = complete
-      ? 'Area detected from the pin. Please check the Gram Panchayat and ward below' +
-        (data.ward && data.ward.detail ? ' (' + data.ward.detail + ').' : ' (the ward could not be detected, please choose it).')
-      : (done.length ? 'Part of the area was detected. Please choose the rest from the lists.'
-                     : 'Could not match this spot to a Gram Panchayat. Please choose the area from the lists.');
-    if (!complete) showSuggestions(data.suggestions, sel);
-  }
-
-  btnDetect.addEventListener('click', function () {
-    if (lat.value && lng.value) detectArea(parseFloat(lat.value), parseFloat(lng.value));
-  });
 
   btnLocate.addEventListener('click', function () {
     if (!navigator.geolocation) {
@@ -221,7 +75,7 @@
   });
   btnClear.addEventListener('click', clearPoint);
 
-  if (lat.value && lng.value) setPoint(parseFloat(lat.value), parseFloat(lng.value), null, false, true);
+  if (lat.value && lng.value) { quiet = true; setPoint(parseFloat(lat.value), parseFloat(lng.value), null, false); quiet = false; }
   else status.textContent = 'No location pin yet.';
 
   if (GPMaps.hasKey) {
