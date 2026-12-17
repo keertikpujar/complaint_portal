@@ -24,7 +24,7 @@
     <p class="pre">{{ c.description }}</p>
     {% if c.image %}
       <h3>Photo</h3>
-      <img class="photo" src="{{ url_for('static', filename='uploads/' + c.image) }}" alt="Photo attached to complaint {{ c.ref }}">
+      <img class="photo" src="{{ url_for('photo', name=c.image) }}" alt="Photo attached to complaint {{ c.ref }}">
     {% endif %}
     {% if c.has_pin %}
       <h3>Location on the map</h3>

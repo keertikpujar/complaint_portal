@@ -38,18 +38,30 @@ import locator
 # Configuration
 # --------------------------------------------------------------------------
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
-UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads")
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder="public/static", static_url_path="/static")
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "change-this-secret-key-before-deploying")
 app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get(
     "DATABASE_URL", "sqlite:///" + os.path.join(BASE_DIR, "portal.db"))
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024          # photos up to 2 MB
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
 
 db = SQLAlchemy(app)
+
+
+class Photo(db.Model):
+    """Uploaded photos live in the database, because free hosts do not keep files."""
+    name = db.Column(db.String(64), primary_key=True)
+    data = db.Column(db.LargeBinary, nullable=False)
+
+
+@app.route("/photo/<name>")
+def photo(name):
+    row = db.get_or_404(Photo, name)
+    kind = "image/png" if name.endswith(".png") else "image/jpeg"
+    return Response(row.data, mimetype=kind)
 
 CATEGORIES = ["Water Supply", "Sanitation & Garbage", "Drainage", "Street Light", "Roads", "Other"]
 STATUSES = ["Submitted", "Assigned", "In Progress", "Resolved", "Rejected"]
@@ -350,7 +362,7 @@ def save_image(file):
     if ext not in ALLOWED_IMAGES:
         raise ValueError("Photo must be a PNG or JPG file.")
     name = uuid.uuid4().hex + "." + ext
-    file.save(os.path.join(UPLOAD_FOLDER, name))
+    db.session.add(Photo(name=name, data=file.read()))
     return name
 
 
