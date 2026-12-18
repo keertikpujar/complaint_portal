@@ -1,21 +1,21 @@
 {% extends 'base.html' %}
-{% block title %}Reports{% endblock %}
+{% block title %}{{ _('Reports') }}{% endblock %}
 {% block content %}
-<h1>Reports</h1>
-<p class="muted">Download or print the complaint records of {{ 'all Gram Panchayats' if g.user.role == 'superadmin' else g.user.panchayat.label }}.</p>
+<h1>{{ _('Reports') }}</h1>
+<p class="muted">{{ _('Download or print the complaint records of {scope}.', scope=(_('all Gram Panchayats') if g.user.role == 'superadmin' else g.user.panchayat.label)) }}</p>
 
 <form method="get" action="{{ url_for('admin_report') }}" class="card narrow">
-  <label>Month
+  <label>{{ _('Month') }}
     <select name="month">
       {% for m in months %}<option value="{{ m }}" {{ 'selected' if m == selected }}>{{ month_label(m) }}</option>{% endfor %}
     </select>
   </label>
   <div class="btn-row">
-    <button class="btn" type="submit">View printable report</button>
-    <button class="btn ghost" type="submit" formaction="{{ url_for('admin_export') }}">Download CSV for this month</button>
+    <button class="btn" type="submit">{{ _('View printable report') }}</button>
+    <button class="btn ghost" type="submit" formaction="{{ url_for('admin_export') }}">{{ _('Download CSV for this month') }}</button>
   </div>
 </form>
 
-<p><a class="btn ghost" href="{{ url_for('admin_export') }}">Download CSV of all complaints</a></p>
-<p class="muted small">CSV files open in Excel. They contain citizen names and mobile numbers, so keep them private.</p>
+<p><a class="btn ghost" href="{{ url_for('admin_export') }}">{{ _('Download CSV of all complaints') }}</a></p>
+<p class="muted small">{{ _('CSV files open in Excel. They contain citizen names and mobile numbers, so keep them private.') }}</p>
 {% endblock %}

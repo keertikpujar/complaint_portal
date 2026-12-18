@@ -1,11 +1,11 @@
 {% extends 'base.html' %}
-{% block title %}Temporary password{% endblock %}
+{% block title %}{{ _('Temporary password') }}{% endblock %}
 {% block content %}
 <div class="card narrow center">
-  <h1>Temporary password ready</h1>
-  <p>Give this to <strong>{{ user.name }}</strong> ({{ user.phone }}):</p>
+  <h1>{{ _('Temporary password ready') }}</h1>
+  <p>{{ _('Give this to {name}:', name=user.name ~ ' (' ~ user.phone ~ ')') }}</p>
   <p class="temp-pass">{{ temp }}</p>
-  <p class="muted small">It is shown only once and is not saved anywhere readable. {{ user.name }} must choose a new password at the next login. Do not refresh this page: that would create a different password.</p>
-  <a class="btn" href="{{ url_for('admin_password_requests') }}">Done</a>
+  <p class="muted small">{{ _('It is shown only once and is not saved anywhere readable. {name} must choose a new password at the next login. Do not refresh this page: that would create a different password.', name=user.name) }}</p>
+  <a class="btn" href="{{ url_for('admin_password_requests') }}">{{ _('Done') }}</a>
 </div>
 {% endblock %}

@@ -1,30 +1,30 @@
 {% extends 'base.html' %}
 {% from '_macros.html' import badge %}
-{% block title %}My complaints{% endblock %}
+{% block title %}{{ _('My complaints') }}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>My complaints</h1>
-  <a class="btn" href="{{ url_for('submit') }}">File new complaint</a>
+  <h1>{{ _('My complaints') }}</h1>
+  <a class="btn" href="{{ url_for('submit') }}">{{ _('File new complaint') }}</a>
 </div>
-{% if g.user.panchayat %}<p class="muted">Your Gram Panchayat: <strong>{{ g.user.panchayat.label }}</strong></p>{% endif %}
+{% if g.user.panchayat %}<p class="muted">{{ _('Your Gram Panchayat:') }} <strong>{{ g.user.panchayat.label }}</strong></p>{% endif %}
 {% if items %}
 <div class="table-wrap"><table>
-  <thead><tr><th>Complaint ID</th><th>Category</th><th>Ward</th><th>Status</th><th>Reported by</th><th>Filed on</th><th></th></tr></thead>
+  <thead><tr><th>{{ _('Complaint ID') }}</th><th>{{ _('Category') }}</th><th>{{ _('Ward') }}</th><th>{{ _('Status') }}</th><th>{{ _('Reported by') }}</th><th>{{ _('Filed on') }}</th><th></th></tr></thead>
   <tbody>
   {% for c in items %}
     <tr>
       <td><strong>{{ c.ref }}</strong>
-        {% if c.user_id != g.user.id %}<span class="badge s-assigned">Added by me</span>{% endif %}</td>
-      <td>{{ c.category }}</td><td>{{ c.ward }}</td>
+        {% if c.user_id != g.user.id %}<span class="badge s-assigned">{{ _('Added by me') }}</span>{% endif %}</td>
+      <td>{{ _(c.category) }}</td><td>{{ c.ward }}</td>
       <td>{{ badge(c.status) }}</td>
-      <td>{{ c.reporters }} {{ 'person' if c.reporters == 1 else 'people' }}</td>
+      <td>{{ people(c.reporters) }}</td>
       <td>{{ c.created_at|dt }}</td>
-      <td><a href="{{ url_for('complaint_detail', ref=c.ref) }}">View</a></td>
+      <td><a href="{{ url_for('complaint_detail', ref=c.ref) }}">{{ _('View') }}</a></td>
     </tr>
   {% endfor %}
   </tbody>
 </table></div>
 {% else %}
-<div class="card empty"><p>You have not filed any complaints yet.</p></div>
+<div class="card empty"><p>{{ _('You have not filed any complaints yet.') }}</p></div>
 {% endif %}
 {% endblock %}

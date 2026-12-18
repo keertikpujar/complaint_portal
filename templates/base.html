@@ -1,63 +1,156 @@
+{%- macro navlink(endpoint, label, match=None) -%}
+  {%- set on = request.endpoint in (match or [endpoint]) -%}
+  <a href="{{ url_for(endpoint) }}" {% if on %}class="active" aria-current="page"{% endif %}>{{ _(label) }}</a>
+{%- endmacro -%}
 <!DOCTYPE html>
-<html lang="en" data-maps-key="{{ maps_key }}">
+<html lang="{{ lang }}" data-maps-key="{{ maps_key }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Gram Panchayat Complaint Portal{% endblock %}</title>
+  <title>{% block title %}{{ _('Home') }}{% endblock %} | {{ _('Gram Panchayat Complaint Portal') }}</title>
+  <meta name="theme-color" content="#15407a">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% if lang != 'en' %}<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600;700&display=swap">{% endif %}
+  <script>window.GP_LANG = {{ lang|tojson }}; window.GP_I18N = {{ js_strings|tojson }};</script>
+  <script src="{{ url_for('static', filename='js/site.js') }}"></script>
 </head>
 <body>
-{% from '_macros.html' import csrf %}
-<header class="topbar">
-  <div class="wrap nav">
-    <a class="brand" href="{{ url_for('index') }}">Gram Panchayat <span>Complaint Portal</span></a>
-    <input type="checkbox" id="menu-toggle" class="menu-toggle">
-    <label for="menu-toggle" class="menu-btn" aria-label="Open menu">&#9776;</label>
-    <nav class="links">
-      {% if not g.user or g.user.role == 'citizen' %}<a href="{{ url_for('track') }}">Track complaint</a>{% endif %}
-      <a href="{{ url_for('transparency') }}">Transparency</a>
-      {% if g.user %}
-        {% if g.user.role == 'citizen' %}
-          <a href="{{ url_for('submit') }}">File complaint</a>
-          <a href="{{ url_for('my_complaints') }}">My complaints</a>
-        {% elif g.user.role == 'staff' %}
-          <a href="{{ url_for('staff_dashboard') }}">My assignments</a>
-        {% else %}
-          <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
-          <a href="{{ url_for('admin_complaints') }}">Complaints</a>
-          <a href="{{ url_for('admin_map') }}">Map</a>
-          {% if g.user.role == 'superadmin' %}
-            <a href="{{ url_for('superadmin_admins') }}">Panchayat admins</a>
-          {% else %}
-            <a href="{{ url_for('admin_staff') }}">Staff</a>
-          {% endif %}
-          <a href="{{ url_for('admin_reports') }}">Reports</a>
-          <a href="{{ url_for('admin_password_requests') }}">Password requests{% if pending_resets %} <span class="pill">{{ pending_resets }}</span>{% endif %}</a>
-        {% endif %}
-        <a href="{{ url_for('notifications') }}">Notifications{% if unread_count %} <span class="pill">{{ unread_count }}</span>{% endif %}</a>
-        <a href="{{ url_for('change_password') }}">Change password</a>
-        <a href="{{ url_for('logout') }}">Logout ({{ g.user.name.split()[0] }})</a>
-      {% else %}
-        <a href="{{ url_for('login') }}">Login</a>
-        <a class="btn-nav" href="{{ url_for('register') }}">Register</a>
+<a class="skip" href="#main">{{ _('Skip to main content') }}</a>
+
+<div class="tricolour" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<div class="utility">
+  <div class="wrap utility-in">
+    <span class="util-left">{{ _('Digital grievance service for Gram Panchayats') }}</span>
+    <div class="util-right">
+      {% if request.endpoint not in ('admin_reset_request', 'admin_reset_by_phone') %}
+      <span class="langs" role="group" aria-label="{{ _('Language') }}">
+        {%- for code, label in LANGS.items() %}
+        <a href="{{ url_for('set_language', code=code, next=request.full_path.rstrip('?')) }}" lang="{{ code }}" hreflang="{{ code }}"{% if code == lang %} class="active" aria-current="true"{% endif %}>{{ label }}</a>
+        {%- endfor %}
+      </span>
+      <span class="sep" aria-hidden="true"></span>
       {% endif %}
-    </nav>
+      <a href="{{ url_for('index') }}#faq">{{ _('FAQ') }}</a>
+      <span class="sep" aria-hidden="true"></span>
+      <span class="sizes" role="group" aria-label="{{ _('Text size') }}">
+        <button type="button" data-size="-1" aria-label="{{ _('Decrease text size') }}">{{ _('A-') }}</button>
+        <button type="button" data-size="0" aria-label="{{ _('Normal text size') }}">{{ _('A') }}</button>
+        <button type="button" data-size="1" aria-label="{{ _('Increase text size') }}">{{ _('A+') }}</button>
+      </span>
+      <span class="sep" aria-hidden="true"></span>
+      <button type="button" id="btn-contrast" class="contrast" aria-pressed="false">{{ _('High contrast') }}</button>
+    </div>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap masthead-in">
+    <a class="identity" href="{{ url_for('index') }}">
+      <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="56" height="56">
+      <span>
+        <strong>{{ _('Gram Panchayat Complaint Portal') }}</strong>
+        {% if lang == 'en' %}<small lang="hi">ग्राम पंचायत शिकायत निवारण पोर्टल</small>{% else %}<small lang="en">Gram Panchayat Complaint Portal</small>{% endif %}
+      </span>
+    </a>
+    <div class="account">
+      {% if g.user %}
+        <a class="bell" href="{{ url_for('notifications') }}" aria-label="{{ _('Notifications') }}{% if unread_count %}, {{ _('{n} unread', n=unread_count) }}{% endif %}">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0"/></svg>
+          {% if unread_count %}<span class="pill">{{ unread_count }}</span>{% endif %}
+        </a>
+        <details class="usermenu">
+          <summary>
+            <span class="avatar" aria-hidden="true">{{ g.user.name[:1]|upper }}</span>
+            <span class="who"><strong>{{ g.user.name.split()[0] }}</strong><small>{{ _(ROLE_NAMES.get(g.user.role, g.user.role)) }}</small></span>
+          </summary>
+          <div class="menu">
+            <a href="{{ url_for('notifications') }}">{{ _('Notifications') }}{% if unread_count %} <span class="pill">{{ unread_count }}</span>{% endif %}</a>
+            <a href="{{ url_for('change_password') }}">{{ _('Change password') }}</a>
+            <a href="{{ url_for('logout') }}">{{ _('Logout') }}</a>
+          </div>
+        </details>
+      {% else %}
+        <a class="btn ghost small" href="{{ url_for('login') }}">{{ _('Login') }}</a>
+        <a class="btn small" href="{{ url_for('register') }}">{{ _('Register') }}</a>
+      {% endif %}
+    </div>
   </div>
 </header>
 
-<main class="wrap">
-  {% with messages = get_flashed_messages(with_categories=true) %}
+<nav class="mainnav" aria-label="{{ _('Main menu') }}">
+  <div class="wrap nav">
+    <input type="checkbox" id="menu-toggle" class="menu-toggle" aria-label="{{ _('Show menu') }}">
+    <label for="menu-toggle" class="menu-btn"><span aria-hidden="true">&#9776;</span> {{ _('Menu') }}</label>
+    <div class="links">
+      {{ navlink('index', 'Home') }}
+      {% if not g.user or g.user.role == 'citizen' %}{{ navlink('track', 'Track complaint') }}{% endif %}
+      {% if g.user and g.user.role == 'citizen' %}
+        {{ navlink('submit', 'File complaint') }}
+        {{ navlink('my_complaints', 'My complaints') }}
+      {% elif g.user and g.user.role == 'staff' %}
+        {{ navlink('staff_dashboard', 'My assignments') }}
+      {% elif g.user %}
+        {{ navlink('admin_dashboard', 'Dashboard') }}
+        {{ navlink('admin_complaints', 'Complaints') }}
+        {{ navlink('admin_map', 'Map') }}
+        {% if g.user.role == 'superadmin' %}{{ navlink('superadmin_admins', 'Panchayat admins') }}
+        {% else %}{{ navlink('admin_staff', 'Staff') }}{% endif %}
+        {{ navlink('admin_reports', 'Reports', ['admin_reports', 'admin_report']) }}
+        <a href="{{ url_for('admin_password_requests') }}" {% if request.endpoint == 'admin_password_requests' %}class="active" aria-current="page"{% endif %}>{{ _('Password requests') }}{% if pending_resets %} <span class="pill">{{ pending_resets }}</span>{% endif %}</a>
+      {% endif %}
+      {{ navlink('transparency', 'Transparency') }}
+    </div>
+  </div>
+</nav>
+
+{% if request.endpoint != 'index' %}
+<div class="crumbs-bar"><div class="wrap">
+  <nav class="crumbs" aria-label="{{ _('Breadcrumb') }}"><a href="{{ url_for('index') }}">{{ _('Home') }}</a><span aria-hidden="true">&rsaquo;</span><span aria-current="page">{{ self.title() }}</span></nav>
+</div></div>
+{% endif %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="wrap flashes" role="status">
     {% for category, message in messages %}
-      <div class="flash {{ category }}">{{ message }}</div>
+      <div class="flash {{ category }}"><span class="flash-icon" aria-hidden="true">{{ '&#10003;'|safe if category == 'success' else '!' }}</span><span>{{ message }}</span></div>
     {% endfor %}
-  {% endwith %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+{% block hero %}{% endblock %}
+
+<main id="main" class="wrap" tabindex="-1">
   {% block content %}{% endblock %}
 </main>
 
-<footer class="footer">
-  <div class="wrap">Gram Panchayat Complaint Portal &middot; Report. Track. Resolve.</div>
+<footer class="sitefoot">
+  <div class="wrap foot-grid">
+    <div>
+      <h2>{{ _('About the portal') }}</h2>
+      <p>{{ _('A digital grievance service for Gram Panchayats. Choose the State, District, Taluk and Gram Panchayat of the problem, and the complaint reaches the Panchayat that looks after that place.') }}</p>
+    </div>
+    <div>
+      <h2>{{ _('Quick links') }}</h2>
+      <ul>
+        <li><a href="{{ url_for('index') }}">{{ _('Home') }}</a></li>
+        <li><a href="{{ url_for('track') }}">{{ _('Track a complaint') }}</a></li>
+        <li><a href="{{ url_for('transparency') }}">{{ _('Public transparency report') }}</a></li>
+        {% if not g.user %}<li><a href="{{ url_for('register') }}">{{ _('Register as citizen') }}</a></li><li><a href="{{ url_for('login') }}">{{ _('Login') }}</a></li>{% endif %}
+        <li><a href="{{ url_for('index') }}#faq">{{ _('Frequently asked questions') }}</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>{{ _('Data source') }}</h2>
+      <p>{{ _('Gram Panchayat names come from the Local Government Directory, Government of India (lgdirectory.gov.in), under the Government Open Data License - India.') }}</p>
+    </div>
+  </div>
+  <div class="foot-bottom"><div class="wrap">{{ _('Gram Panchayat Complaint Portal · Team 31 · Demonstration project, not an official Government of India website.') }}</div></div>
 </footer>
-<script src="{{ url_for('static', filename='js/phone_input.js') }}"></script>
 <script src="{{ url_for('static', filename='js/maps.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>

@@ -1,12 +1,12 @@
-{% macro badge(status) %}<span class="badge s-{{ status|replace(' ', '-')|lower }}">{{ status }}</span>{% endmacro %}
+{% macro badge(status) %}<span class="badge s-{{ status|replace(' ', '-')|lower }}">{{ _(status) }}</span>{% endmacro %}
 
 {% macro timeline(updates, show_by=True, viewer_role='staff', viewer_id=0) %}
 <ol class="timeline">
   {% for u in updates %}
   <li>
     <div class="tl-head">{{ badge(u.status) }} <span class="muted">{{ u.created_at|dt }}</span></div>
-    {% if u.remark %}<div class="tl-remark">{{ u.remark }}</div>{% endif %}
-    {% if show_by and u.by and (viewer_role != 'citizen' or u.by.role != 'citizen' or u.by.id == viewer_id) %}<div class="muted small">by {{ u.by.name }}</div>{% endif %}
+    {% if u.remark %}<div class="tl-remark">{{ tn(u.remark) }}</div>{% endif %}
+    {% if show_by and u.by and (viewer_role != 'citizen' or u.by.role != 'citizen' or u.by.id == viewer_id) %}<div class="muted small">{{ _('by {name}', name=u.by.name) }}</div>{% endif %}
   </li>
   {% endfor %}
 </ol>

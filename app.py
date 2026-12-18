@@ -32,40 +32,31 @@ from sqlalchemy import or_
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import directory
-import locator
+import geo_match
+import i18n
+from i18n import _
 
 # --------------------------------------------------------------------------
 # Configuration
 # --------------------------------------------------------------------------
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads")
 
-app = Flask(__name__, static_folder="public/static", static_url_path="/static")
+app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "change-this-secret-key-before-deploying")
 app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get(
     "DATABASE_URL", "sqlite:///" + os.path.join(BASE_DIR, "portal.db"))
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024          # photos up to 2 MB
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 db = SQLAlchemy(app)
-
-
-class Photo(db.Model):
-    """Uploaded photos live in the database, because free hosts do not keep files."""
-    name = db.Column(db.String(64), primary_key=True)
-    data = db.Column(db.LargeBinary, nullable=False)
-
-
-@app.route("/photo/<name>")
-def photo(name):
-    row = db.get_or_404(Photo, name)
-    kind = "image/png" if name.endswith(".png") else "image/jpeg"
-    return Response(row.data, mimetype=kind)
 
 CATEGORIES = ["Water Supply", "Sanitation & Garbage", "Drainage", "Street Light", "Roads", "Other"]
 STATUSES = ["Submitted", "Assigned", "In Progress", "Resolved", "Rejected"]
 STAFF_STATUSES = ["In Progress", "Resolved", "Rejected"]    # what staff can set
+ROLE_NAMES = {"citizen": "Citizen", "staff": "Staff", "admin": "Panchayat Admin", "superadmin": "Super Admin"}
 WARDS = [str(i) for i in range(1, 41)]                      # Ward 1 .. 40
 ALLOWED_IMAGES = {"png", "jpg", "jpeg"}
 OVERDUE_DAYS = 3                                            # pending longer than this = overdue
@@ -234,7 +225,7 @@ def parse_int(value):
 
 
 def phone_ok(phone):
-    return bool(re.fullmatch(r"[6-9][0-9]{9}", phone or ""))
+    return bool(re.fullmatch(r"[6-9]\d{9}", phone or ""))
 
 
 def home_for(user):
@@ -290,10 +281,10 @@ def parse_coords(lat_text, lng_text):
     try:
         lat, lng = float(lat_text), float(lng_text)
     except ValueError:
-        return None, None, "The map location is not valid."
+        return None, None, _("The map location is not valid.")
     if not (INDIA_LAT[0] <= lat <= INDIA_LAT[1] and INDIA_LNG[0] <= lng <= INDIA_LNG[1]) \
             or math.isnan(lat) or math.isnan(lng):
-        return None, None, "The map location must be inside India."
+        return None, None, _("The map location must be inside India.")
     return round(lat, 6), round(lng, 6), None
 
 
@@ -303,7 +294,7 @@ def login_required(*roles):
         @wraps(view)
         def wrapper(*args, **kwargs):
             if not g.user:
-                flash("Please log in to continue.", "error")
+                flash(_("Please log in to continue."), "error")
                 return redirect(url_for("login"))
             if roles and g.user.role not in roles:
                 abort(403)
@@ -360,9 +351,9 @@ def save_image(file):
         return None
     ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
     if ext not in ALLOWED_IMAGES:
-        raise ValueError("Photo must be a PNG or JPG file.")
+        raise ValueError(_("Photo must be a PNG or JPG file."))
     name = uuid.uuid4().hex + "." + ext
-    db.session.add(Photo(name=name, data=file.read()))
+    file.save(os.path.join(UPLOAD_FOLDER, name))
     return name
 
 
@@ -404,8 +395,8 @@ def build_stats(complaints):
 
 def chart_data(stats, third_title, third_labels, third_values):
     return {
-        "status": {"labels": list(stats["by_status"]), "values": list(stats["by_status"].values())},
-        "category": {"labels": list(stats["by_category"]), "values": list(stats["by_category"].values())},
+        "status": {"labels": [_(k) for k in stats["by_status"]], "values": list(stats["by_status"].values())},
+        "category": {"labels": [_(k) for k in stats["by_category"]], "values": list(stats["by_category"].values())},
         "third": {"title": third_title, "labels": third_labels, "values": third_values},
     }
 
@@ -430,6 +421,7 @@ def group_rows(complaints, key):
 # --------------------------------------------------------------------------
 @app.before_request
 def load_user_and_check_csrf():
+    g.lang = i18n.pick_language(request)
     g.user = db.session.get(User, session["user_id"]) if "user_id" in session else None
     if request.method == "POST":
         token = request.form.get("csrf_token", "")
@@ -449,12 +441,14 @@ def csrf_token():
 
 def month_label(value):
     """'2026-11' -> 'November 2026'."""
-    return datetime.strptime(value, "%Y-%m").strftime("%B %Y")
+    d = datetime.strptime(value, "%Y-%m")
+    return i18n.month_name(d.month, i18n.current_lang()) + " " + str(d.year)
 
 
 # a Jinja global is also visible inside the shared macros in _macros.html
 app.jinja_env.globals.update(csrf_token=csrf_token, month_label=month_label, maps_key=MAPS_KEY,
-                             status_colors=STATUS_COLORS)
+                             status_colors=STATUS_COLORS, _=i18n._, tn=i18n.translate_message,
+                             people=i18n.people)
 
 
 @app.context_processor
@@ -465,35 +459,52 @@ def inject_globals():
         unread = Notification.query.filter_by(user_id=g.user.id, is_read=False).count()
         if is_admin(g.user):
             pending_resets = len(pending_requests())
+    lang = i18n.current_lang()
     return dict(unread_count=unread, pending_resets=pending_resets, STATUSES=STATUSES,
-                CATEGORIES=CATEGORIES, WARDS=WARDS)
+                CATEGORIES=CATEGORIES, WARDS=WARDS, ROLE_NAMES=ROLE_NAMES,
+                lang=lang, LANGS=i18n.LANGS, js_strings=i18n.js_strings(lang))
 
 
 @app.template_filter("dt")
 def format_dt(value):
-    return value.strftime("%d %b %Y, %I:%M %p") if value else "-"
+    if not value:
+        return "-"
+    return f"{value.day:02d} {i18n.month_name(value.month, i18n.current_lang(), short=True)} {value.year}, {value.strftime('%I:%M %p')}"
+
+
+@app.route("/lang/<code>")
+def set_language(code):
+    """Language switch (English / Kannada / Hindi). Remembered in a cookie for a year; works without JavaScript."""
+    target = request.args.get("next", "")
+    # only go back to a page of this site (never to another website)
+    if not target.startswith("/") or target.startswith("//") or "\\" in target:
+        target = url_for("index")
+    response = redirect(target)
+    if code in i18n.LANGS:
+        response.set_cookie(i18n.COOKIE, code, max_age=365 * 24 * 3600, samesite="Lax", httponly=True)
+    return response
 
 
 @app.errorhandler(400)
 def bad_request(e):
     return render_template("error.html", code=400,
-                           message="The form expired or was invalid. Please go back and try again."), 400
+                           message=_("The form expired or was invalid. Please go back and try again.")), 400
 
 
 @app.errorhandler(403)
 def forbidden(e):
     return render_template("error.html", code=403,
-                           message="You do not have permission to open this page."), 403
+                           message=_("You do not have permission to open this page.")), 403
 
 
 @app.errorhandler(404)
 def not_found(e):
-    return render_template("error.html", code=404, message="Page not found."), 404
+    return render_template("error.html", code=404, message=_("Page not found.")), 404
 
 
 @app.errorhandler(413)
 def too_large(e):
-    return render_template("error.html", code=413, message="The photo is too large (max 2 MB)."), 413
+    return render_template("error.html", code=413, message=_("The photo is too large (max 2 MB).")), 413
 
 
 # --------------------------------------------------------------------------
@@ -536,40 +547,64 @@ def api_gps():
                          block_code=request.args.get("block", type=int) or 0)
 
 
-def nearby_pins(lat, lng):
-    """Complaints with a map pin close to this spot, nearest first (a hint for the Gram Panchayat and ward)."""
-    dlat = 0.0075                                          # about 830 m
-    dlng = dlat / max(math.cos(math.radians(lat)), 0.2)
-    rows = Complaint.query.filter(
-        Complaint.panchayat_id.isnot(None), Complaint.latitude.between(lat - dlat, lat + dlat),
-        Complaint.longitude.between(lng - dlng, lng + dlng)).all()
-    near = []
-    for c in rows:
-        metres = locator.distance_metres(lat, lng, c.latitude, c.longitude)
-        if metres <= locator.NEAR_METRES:
-            near.append({"panchayat_id": c.panchayat_id, "ward": c.ward, "distance": metres})
-    near.sort(key=lambda n: n["distance"])
-    return near[:50]
+# --------------------------------------------------------------------------
+# Detect the area of a map pin: State > District > Taluk > Gram Panchayat > Ward
+# --------------------------------------------------------------------------
+_last_locate = {}                                   # user id -> time of the last lookup (simple rate limit)
 
 
 @app.route("/api/locate")
+@login_required("citizen")
 def api_locate():
-    """Suggest State, District, Taluk, Gram Panchayat and ward for a map pin (the citizen confirms)."""
-    lat = request.args.get("lat", type=float)
-    lng = request.args.get("lng", type=float)
-    if lat is None or lng is None or not (INDIA_LAT[0] <= lat <= INDIA_LAT[1] and INDIA_LNG[0] <= lng <= INDIA_LNG[1]):
-        return jsonify({"error": "The spot must be inside India."}), 400
-    address = {}
+    """JSON: the official State/District/Taluk/Gram Panchayat (and a ward suggestion) for a pin.
+    The browser may send the address names it got from Google (c=...); without them the server asks OpenStreetMap."""
+    lat, lng, error = parse_coords(request.args.get("lat"), request.args.get("lng"))
+    if error or lat is None:
+        return jsonify({"ok": False, "error": error or _("No location given.")}), 400
+    now = datetime.now()
+    last = _last_locate.get(g.user.id)
+    if last and (now - last).total_seconds() < 0.6:
+        return jsonify({"ok": False, "error": _("Please wait a moment and try again.")}), 429
+    _last_locate[g.user.id] = now
+
+    names, address, source = [], "", "google"
+    raw = request.args.get("c", "")
+    if raw and len(raw) <= 6000:
+        try:
+            names = geo_match.names_from_google(json.loads(raw))
+            address = (request.args.get("addr") or "")[:240]
+        except ValueError:
+            names = []
+    if not names:
+        source = "openstreetmap"
+        try:
+            names, address = geo_match.reverse_nominatim(lat, lng)
+        except Exception:                            # no internet, blocked, timeout ...
+            return jsonify({"ok": False, "error": _("Could not read the address of this spot. Please choose the "
+                                                  "State, District, Taluk and Gram Panchayat yourself.")}), 502
     try:
-        data = json.loads(request.args.get("address", "")[:3000] or "{}")
-    except ValueError:
-        data = {}
-    if isinstance(data, dict):                             # place names found by OpenStreetMap, if the browser got them
-        address = {str(k)[:40]: v[:100] for k, v in list(data.items())[:40] if isinstance(v, str)}
-    try:
-        return jsonify(locator.locate(lat, lng, address, nearby_pins(lat, lng)))
+        found = geo_match.match_address(names)
     except directory.DirectoryMissing as e:
-        return jsonify({"error": str(e)}), 503
+        return jsonify({"ok": False, "error": str(e)}), 503
+
+    # ward: written in the address, or the ward of complaints already pinned right next to this spot
+    ward, ward_source, ward_detail = geo_match.ward_from_names(names, WARDS), None, ""
+    if ward:
+        ward_source, ward_detail = "address", _("Ward {ward} (named in the map address)", ward=ward)
+    elif found["gp"]:
+        rows = (db.session.query(Complaint.ward, Complaint.latitude, Complaint.longitude)
+                .filter(Complaint.panchayat_id == found["gp"]["code"], Complaint.latitude.isnot(None))
+                .order_by(Complaint.id.desc()).limit(500).all())
+        ward, count = geo_match.ward_from_neighbours(rows, lat, lng)
+        if ward in WARDS:
+            ward_source = "neighbours"
+            ward_detail = _("Ward {ward} (same as {count} complaint pinned within 400 m)" if count == 1
+                            else "Ward {ward} (same as {count} complaints pinned within 400 m)", ward=ward, count=count)
+        else:
+            ward = None
+    found.update({"ok": True, "address": address, "source": source,
+                  "ward": {"value": ward, "source": ward_source, "detail": ward_detail} if ward else None})
+    return jsonify(found)
 
 
 # --------------------------------------------------------------------------
@@ -577,7 +612,12 @@ def api_locate():
 # --------------------------------------------------------------------------
 @app.route("/")
 def index():
-    return render_template("index.html")
+    total = Complaint.query.count()
+    resolved = Complaint.query.filter_by(status="Resolved").count()
+    pending = Complaint.query.filter(Complaint.status.notin_(["Resolved", "Rejected"])).count()
+    stats = {"total": total, "resolved": resolved, "pending": pending,
+             "rate": round(100 * resolved / total) if total else 0}
+    return render_template("index.html", stats=stats, overdue_days=OVERDUE_DAYS)
 
 
 @app.route("/track")
@@ -588,7 +628,7 @@ def track():
     if ref:
         complaint = Complaint.query.filter_by(ref=ref).first()
         if not complaint:
-            flash("No complaint found with that ID. Please check and try again.", "error")
+            flash(_("No complaint found with that ID. Please check and try again."), "error")
     return render_template("track.html", ref=ref, c=complaint)
 
 
@@ -632,21 +672,23 @@ def transparency():
     rate = round(stats["resolved"] * 100 / stats["total"]) if stats["total"] else 0
 
     if level == "all":
-        title_col, rows = "State / UT", group_rows(complaints, lambda c: c.panchayat.state_name if c.panchayat else "Not set")
+        title_col, rows = "State / UT", group_rows(complaints, lambda c: c.panchayat.state_name if c.panchayat else _("Not set"))
     elif level == "state":
         title_col, rows = "District", group_rows(complaints, lambda c: c.panchayat.district_name)
     elif level == "district":
-        title_col, rows = "Taluk / Block", group_rows(complaints, lambda c: c.panchayat.block_name or "Directly under the district panchayat")
+        title_col, rows = "Taluk / Block", group_rows(complaints, lambda c: c.panchayat.block_name or _("Directly under the district panchayat"))
     elif level == "block":
         title_col, rows = "Gram Panchayat", group_rows(complaints, lambda c: c.panchayat.name)
     else:
-        title_col, rows = "Ward", group_rows(complaints, lambda c: "Ward " + c.ward)
-        rows.sort(key=lambda r: int(r["label"].split()[1]))
+        title_col, rows = "Ward", group_rows(complaints, lambda c: c.ward)
+        rows.sort(key=lambda r: int(r["label"]))
+        for r in rows:
+            r["label"] = _("Ward {n}", n=r["label"])
     top = rows[:12]
-    charts = chart_data(stats, "By " + title_col.lower(), [r["label"] for r in top], [r["received"] for r in top])
+    charts = chart_data(stats, _("By {col}", col=_(title_col).lower()), [r["label"] for r in top], [r["received"] for r in top])
     init = {"state": state, "district": district, "block": block, "gp": gp} if level != "all" else {}
     return render_template("transparency.html", stats=stats, charts=charts, rows=rows, rate=rate,
-                           title_col=title_col, scope=" › ".join(n for n in names if n) or "All of India",
+                           title_col=title_col, scope=" › ".join(n for n in names if n) or _("All of India"),
                            init=init, now=datetime.now())
 
 
@@ -663,19 +705,19 @@ def register():
         panchayat = ensure_panchayat(request.form.get("panchayat_id"))
         errors = []
         if not 2 <= len(name) <= 80:
-            errors.append("Enter your full name.")
+            errors.append(_("Enter your full name."))
         if not phone_ok(phone):
-            errors.append("Enter a valid 10-digit mobile number.")
+            errors.append(_("Enter a valid 10-digit mobile number."))
         if not panchayat:
-            errors.append("Select your State, District, Taluk and Gram Panchayat.")
+            errors.append(_("Select your State, District, Taluk and Gram Panchayat."))
         if ward not in WARDS:
-            errors.append("Select your ward.")
+            errors.append(_("Select your ward."))
         if len(password) < 6:
-            errors.append("Password must be at least 6 characters.")
+            errors.append(_("Password must be at least 6 characters."))
         if password != confirm:
-            errors.append("Passwords do not match.")
+            errors.append(_("Passwords do not match."))
         if not errors and User.query.filter_by(phone=phone).first():
-            errors.append("This mobile number is already registered. Please log in.")
+            errors.append(_("This mobile number is already registered. Please log in."))
         if errors:
             for e in errors:
                 flash(e, "error")
@@ -685,7 +727,7 @@ def register():
         user.set_password(password)
         db.session.add(user)
         db.session.commit()
-        flash("Registration successful. Please log in.", "success")
+        flash(_("Registration successful. Please log in."), "success")
         return redirect(url_for("login"))
     return render_template("register.html", form={}, init={})
 
@@ -701,9 +743,9 @@ def login():
         if user and user.check_password(password):
             session.clear()
             session["user_id"] = user.id
-            flash(f"Welcome, {user.name}.", "success")
+            flash(_("Welcome, {name}.", name=user.name), "success")
             return redirect(home_for(user))
-        flash("Wrong mobile number or password.", "error")
+        flash(_("Wrong mobile number or password."), "error")
     return render_template("login.html")
 
 
@@ -712,7 +754,7 @@ def login():
 def logout():
     if request.method == "POST":                 # user pressed "Yes, logout"
         session.clear()
-        flash("You have been logged out.", "success")
+        flash(_("You have been logged out."), "success")
         return redirect(url_for("index"))
     return render_template("logout.html", home_url=home_for(g.user))   # ask first
 
@@ -728,18 +770,18 @@ def change_password():
         new = request.form.get("new", "")
         confirm = request.form.get("confirm", "")
         if not g.user.check_password(current):
-            flash("Your current password is wrong.", "error")
+            flash(_("Your current password is wrong."), "error")
         elif len(new) < 6:
-            flash("New password must be at least 6 characters.", "error")
+            flash(_("New password must be at least 6 characters."), "error")
         elif new != confirm:
-            flash("The new passwords do not match.", "error")
+            flash(_("The new passwords do not match."), "error")
         elif new == current:
-            flash("The new password must be different from the current one.", "error")
+            flash(_("The new password must be different from the current one."), "error")
         else:
             g.user.set_password(new)
             g.user.must_change_password = False
             db.session.commit()
-            flash("Your password was changed.", "success")
+            flash(_("Your password was changed."), "success")
             return redirect(home_for(g.user))
     return render_template("change_password.html")
 
@@ -753,7 +795,7 @@ def forgot_password():
         phone = request.form.get("phone", "").strip()
         note = request.form.get("note", "").strip()[:100]
         if not phone_ok(phone):
-            flash("Enter a valid 10-digit mobile number.", "error")
+            flash(_("Enter a valid 10-digit mobile number."), "error")
             return render_template("forgot_password.html", submitted=False)
         user = User.query.filter_by(phone=phone).first()
         already = user and PasswordRequest.query.filter_by(user_id=user.id, status="Pending").first()
@@ -801,7 +843,7 @@ def admin_password_requests():
 def admin_reset_request(req_id):
     req = db.session.get(PasswordRequest, req_id) or abort(404)
     if req.status != "Pending" or not can_reset(req.user):
-        flash("This request was already handled.", "error")
+        flash(_("This request was already handled."), "error")
         return redirect(url_for("admin_password_requests"))
     temp = issue_temp_password(req.user)
     req.status = "Done"
@@ -818,7 +860,7 @@ def admin_dismiss_request(req_id):
         req.status = "Dismissed"
         req.handled_at = datetime.now()
         db.session.commit()
-        flash("Request dismissed.", "success")
+        flash(_("Request dismissed."), "success")
     return redirect(url_for("admin_password_requests"))
 
 
@@ -828,7 +870,7 @@ def admin_reset_by_phone():
     """For a person who walks into the office without having sent a request."""
     user = User.query.filter_by(phone=request.form.get("phone", "").strip()).first()
     if not user or not can_reset(user):
-        flash("No citizen or staff account of your Gram Panchayat has that mobile number.", "error")
+        flash(_("No citizen or staff account of your Gram Panchayat has that mobile number."), "error")
         return redirect(url_for("admin_password_requests"))
     temp = issue_temp_password(user)
     for req in PasswordRequest.query.filter_by(user_id=user.id, status="Pending"):
@@ -853,15 +895,15 @@ def submit():
         lat, lng, coord_error = parse_coords(request.form.get("latitude"), request.form.get("longitude"))
         errors = []
         if category not in CATEGORIES:
-            errors.append("Select a complaint category.")
+            errors.append(_("Select a complaint category."))
         if not panchayat:
-            errors.append("Select the State, District, Taluk and Gram Panchayat of the problem.")
+            errors.append(_("Select the State, District, Taluk and Gram Panchayat of the problem."))
         if ward not in WARDS:
-            errors.append("Select a ward.")
+            errors.append(_("Select a ward."))
         if not 10 <= len(description) <= 1000:
-            errors.append("Describe the problem in 10 to 1000 characters.")
+            errors.append(_("Describe the problem in 10 to 1000 characters."))
         if len(location) > 120:
-            errors.append("Location is too long (max 120 characters).")
+            errors.append(_("Location is too long (max 120 characters)."))
         if coord_error:
             errors.append(coord_error)
 
@@ -879,7 +921,7 @@ def submit():
                 Complaint.ward == ward, Complaint.panchayat_id == panchayat.id,
                 Complaint.description == description, Complaint.created_at >= since).first()
             if duplicate:
-                flash(f"You already submitted this complaint ({duplicate.ref}). Showing it below.", "error")
+                flash(_("You already submitted this complaint ({ref}). Showing it below.", ref=duplicate.ref), "error")
                 return redirect(url_for("complaint_detail", ref=duplicate.ref))
 
         if errors:
@@ -905,9 +947,11 @@ def submit():
                                  f"{panchayat.name} has no admin yet.", c)
         notify(g.user.id, f"Your complaint {c.ref} was registered.", c)
         db.session.commit()
-        flash(f"Complaint submitted. Your complaint ID is {c.ref}. Keep it to track progress.", "success")
+        flash(_("Complaint submitted. Your complaint ID is {ref}. Keep it to track progress.", ref=c.ref), "success")
         return redirect(url_for("complaint_detail", ref=c.ref))
-    form = {"ward": g.user.ward, "panchayat_id": g.user.panchayat_id}
+    category = request.args.get("category", "")
+    form = {"ward": g.user.ward, "panchayat_id": g.user.panchayat_id,
+            "category": category if category in CATEGORIES else ""}
     return render_template("submit.html", form=form, init=picker_init(g.user.panchayat_id))
 
 
@@ -940,7 +984,7 @@ def similar():
         result.append({
             "ref": c.ref, "description": text, "location": c.location or "",
             "status": c.status, "reporters": c.reporters,
-            "filed": c.created_at.strftime("%d %b %Y"),
+            "filed": format_dt(c.created_at).split(",")[0],
             "mine": c.user_id == g.user.id, "joined": is_supporter(c, g.user.id),
         })
     return jsonify(result)
@@ -952,9 +996,9 @@ def support(ref):
     """'Same problem, add me': raises the reporter count instead of filing a duplicate."""
     c = Complaint.query.filter_by(ref=ref).first_or_404()
     if not c.is_open:
-        flash("This complaint is already closed, so you cannot add yourself.", "error")
+        flash(_("This complaint is already closed, so you cannot add yourself."), "error")
     elif c.user_id == g.user.id or is_supporter(c, g.user.id):
-        flash("You are already part of this complaint.", "error")
+        flash(_("You are already part of this complaint."), "error")
     else:
         count = c.reporters + 1
         db.session.add(Support(complaint_id=c.id, user_id=g.user.id))
@@ -967,7 +1011,7 @@ def support(ref):
         for admin in User.query.filter_by(role="admin", panchayat_id=c.panchayat_id):
             notify(admin.id, f"Complaint {c.ref} is now reported by {count} people.", c)
         db.session.commit()
-        flash(f"You were added to complaint {c.ref}. You will receive its updates.", "success")
+        flash(_("You were added to complaint {ref}. You will receive its updates.", ref=c.ref), "success")
     return redirect(url_for("complaint_detail", ref=c.ref))
 
 
@@ -996,14 +1040,14 @@ def update_status(ref):
     if not can_update(c):
         abort(403)
     if not c.is_open or c.assigned_to is None:
-        flash("This complaint cannot be updated (it is closed or not yet assigned).", "error")
+        flash(_("This complaint cannot be updated (it is closed or not yet assigned)."), "error")
         return redirect(url_for("complaint_detail", ref=c.ref))
     status = request.form.get("status", "")
     remark = request.form.get("remark", "").strip()[:300]
     if status not in STAFF_STATUSES:
-        flash("Choose a valid status.", "error")
+        flash(_("Choose a valid status."), "error")
     elif status == "Rejected" and not remark:
-        flash("Please write a reason when rejecting a complaint.", "error")
+        flash(_("Please write a reason when rejecting a complaint."), "error")
     else:
         c.status = status
         c.updated_at = datetime.now()
@@ -1012,7 +1056,7 @@ def update_status(ref):
         for uid in watcher_ids(c):
             notify(uid, f"Complaint {c.ref} is now '{status}'." + (f" Remark: {remark}" if remark else ""), c)
         db.session.commit()
-        flash("Status updated and the citizen has been notified.", "success")
+        flash(_("Status updated and the citizen has been notified."), "success")
     return redirect(url_for("complaint_detail", ref=c.ref))
 
 
@@ -1044,16 +1088,16 @@ def staff_dashboard():
 def admin_dashboard():
     complaints = admin_query().all()
     stats = build_stats(complaints)
-    charts = chart_data(stats, "By ward", [f"W{w}" for w in stats["by_ward"]], list(stats["by_ward"].values()))
+    charts = chart_data(stats, _("By ward"), [_("W{n}", n=w) for w in stats["by_ward"]], list(stats["by_ward"].values()))
     extra = {}
     if g.user.role == "superadmin":
         has_admin = {u.panchayat_id for u in User.query.filter_by(role="admin")}
         extra = {
-            "top_panchayats": group_rows(complaints, lambda c: c.panchayat.label if c.panchayat else "Not set")[:10],
+            "top_panchayats": group_rows(complaints, lambda c: c.panchayat.label if c.panchayat else _("Not set"))[:10],
             "without_admin": len({c.panchayat_id for c in complaints if c.panchayat_id and c.panchayat_id not in has_admin}),
             "admin_count": len(has_admin),
         }
-    scope = g.user.panchayat.label if g.user.panchayat else "All Gram Panchayats"
+    scope = g.user.panchayat.label if g.user.panchayat else _("All Gram Panchayats")
     return render_template("admin_dashboard.html", stats=stats, charts=charts, extra=extra, scope=scope)
 
 
@@ -1107,9 +1151,9 @@ def assign(ref):
         abort(403)
     staff = db.session.get(User, request.form.get("staff_id", type=int) or 0)
     if not staff or staff.role != "staff" or staff.panchayat_id != c.panchayat_id:
-        flash("Select a staff member of this Gram Panchayat.", "error")
+        flash(_("Select a staff member of this Gram Panchayat."), "error")
     elif not c.is_open:
-        flash("This complaint is already closed.", "error")
+        flash(_("This complaint is already closed."), "error")
     else:
         c.assigned_to = staff.id
         if c.status == "Submitted":
@@ -1120,7 +1164,7 @@ def assign(ref):
         for uid in watcher_ids(c):
             notify(uid, f"Complaint {c.ref} has been assigned to {staff.name}.", c)
         db.session.commit()
-        flash(f"{c.ref} assigned to {staff.name}.", "success")
+        flash(_("{ref} assigned to {name}.", ref=c.ref, name=staff.name), "success")
     if request.form.get("back") == "detail":
         return redirect(url_for("complaint_detail", ref=c.ref))
     return redirect(url_for("admin_complaints"))
@@ -1136,13 +1180,13 @@ def admin_staff():
         password = request.form.get("password", "")
         errors = []
         if not 2 <= len(name) <= 80:
-            errors.append("Enter the staff member's name.")
+            errors.append(_("Enter the staff member's name."))
         if not phone_ok(phone):
-            errors.append("Enter a valid 10-digit mobile number.")
+            errors.append(_("Enter a valid 10-digit mobile number."))
         if len(password) < 6:
-            errors.append("Password must be at least 6 characters.")
+            errors.append(_("Password must be at least 6 characters."))
         if not errors and User.query.filter_by(phone=phone).first():
-            errors.append("This mobile number is already registered.")
+            errors.append(_("This mobile number is already registered."))
         if errors:
             for e in errors:
                 flash(e, "error")
@@ -1151,7 +1195,7 @@ def admin_staff():
             staff.set_password(password)
             db.session.add(staff)
             db.session.commit()
-            flash(f"Staff account created for {name}.", "success")
+            flash(_("Staff account created for {name}.", name=name), "success")
         return redirect(url_for("admin_staff"))
     staff_list = User.query.filter_by(role="staff", panchayat_id=g.user.panchayat_id).order_by(User.name).all()
     workload = {s.id: Complaint.query.filter_by(assigned_to=s.id).filter(
@@ -1170,15 +1214,15 @@ def superadmin_admins():
         panchayat = ensure_panchayat(request.form.get("panchayat_id"))
         errors = []
         if not 2 <= len(name) <= 80:
-            errors.append("Enter the admin's name.")
+            errors.append(_("Enter the admin's name."))
         if not phone_ok(phone):
-            errors.append("Enter a valid 10-digit mobile number.")
+            errors.append(_("Enter a valid 10-digit mobile number."))
         if not panchayat:
-            errors.append("Select the State, District, Taluk and Gram Panchayat this admin will run.")
+            errors.append(_("Select the State, District, Taluk and Gram Panchayat this admin will run."))
         if len(password) < 6:
-            errors.append("Password must be at least 6 characters.")
+            errors.append(_("Password must be at least 6 characters."))
         if not errors and User.query.filter_by(phone=phone).first():
-            errors.append("This mobile number is already registered.")
+            errors.append(_("This mobile number is already registered."))
         if errors:
             for e in errors:
                 flash(e, "error")
@@ -1188,7 +1232,7 @@ def superadmin_admins():
         admin.set_password(password)
         db.session.add(admin)
         db.session.commit()
-        flash(f"Admin account created for {panchayat.name}.", "success")
+        flash(_("Admin account created for {name}.", name=panchayat.name), "success")
         return redirect(url_for("superadmin_admins"))
     return render_template("superadmin_admins.html", admins=panchayat_admins(), form={}, init={})
 
@@ -1214,7 +1258,7 @@ def admin_map():
 # --------------------------------------------------------------------------
 def parse_month(value):
     """'2026-11' -> (first moment of November, first moment of December), or None if invalid."""
-    m = re.fullmatch(r"([0-9]{4})-(0[1-9]|1[0-2])", value or "")
+    m = re.fullmatch(r"(\d{4})-(0[1-9]|1[0-2])", value or "")
     if not m or not 2000 <= int(m.group(1)) <= 2100:
         return None
     year, month = int(m.group(1)), int(m.group(2))
@@ -1285,7 +1329,7 @@ def admin_report():
     rng = parse_month(value)
     if not rng:
         if value:
-            flash("Could not read the month. Showing the current month.", "error")
+            flash(_("Could not read the month. Showing the current month."), "error")
         value = datetime.now().strftime("%Y-%m")
         rng = parse_month(value)
     start, end = rng
@@ -1306,7 +1350,7 @@ def admin_report():
     staff_rows = [{"name": u.name,
                    "assigned": sum(1 for c in filed if c.assigned_to == u.id),
                    "resolved": sum(1 for c in resolved if c.assigned_to == u.id)} for u in staff_query]
-    scope = g.user.panchayat.label if g.user.panchayat else "All Gram Panchayats"
+    scope = g.user.panchayat.label if g.user.panchayat else _("All Gram Panchayats")
     return render_template(
         "admin_report.html", month=value, filed=sorted(filed, key=lambda c: c.id),
         resolved_count=len(resolved),

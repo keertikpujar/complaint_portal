@@ -1,62 +1,62 @@
 {% extends 'base.html' %}
 {% from '_macros.html' import badge %}
-{% block title %}Monthly complaint report{% endblock %}
+{% block title %}{{ _('Monthly complaint report') }}{% endblock %}
 {% block content %}
 <div class="no-print page-head">
-  <a class="btn ghost" href="{{ url_for('admin_reports') }}">Back to reports</a>
-  <button class="btn" type="button" onclick="window.print()">Print / Save as PDF</button>
+  <a class="btn ghost" href="{{ url_for('admin_reports') }}">{{ _('Back to reports') }}</a>
+  <button class="btn" type="button" onclick="window.print()">{{ _('Print / Save as PDF') }}</button>
 </div>
 
 <div class="report">
   <div class="report-head">
     <h1>{{ scope }}</h1>
-    <h2>Monthly complaint report: {{ month_label(month) }}</h2>
-    <p class="muted small">Generated on {{ now|dt }}</p>
+    <h2>{{ _('Monthly complaint report: {month}', month=month_label(month)) }}</h2>
+    <p class="muted small">{{ _('Generated on {date}', date=now|dt) }}</p>
   </div>
 
   <div class="stats">
-    <div class="stat"><div class="num">{{ filed|length }}</div><div>Filed this month</div></div>
-    <div class="stat good"><div class="num">{{ resolved_count }}</div><div>Resolved this month</div></div>
-    <div class="stat warn"><div class="num">{{ open_count }}</div><div>Still open (filed this month)</div></div>
-    <div class="stat bad"><div class="num">{{ rejected_count }}</div><div>Rejected (filed this month)</div></div>
-    <div class="stat"><div class="num">{{ avg_days if avg_days is not none else '-' }}</div><div>Avg. days to resolve</div></div>
+    <div class="stat"><div class="num">{{ filed|length }}</div><div>{{ _('Filed this month') }}</div></div>
+    <div class="stat good"><div class="num">{{ resolved_count }}</div><div>{{ _('Resolved this month') }}</div></div>
+    <div class="stat warn"><div class="num">{{ open_count }}</div><div>{{ _('Still open (filed this month)') }}</div></div>
+    <div class="stat bad"><div class="num">{{ rejected_count }}</div><div>{{ _('Rejected (filed this month)') }}</div></div>
+    <div class="stat"><div class="num">{{ avg_days if avg_days is not none else '-' }}</div><div>{{ _('Avg. days to resolve') }}</div></div>
   </div>
 
-  <h2>By category</h2>
+  <h2>{{ _('By category') }}</h2>
   <div class="table-wrap"><table>
-    <thead><tr><th>Category</th><th>Filed this month</th><th>Resolved this month</th></tr></thead>
-    <tbody>{% for c in categories %}<tr><td>{{ c.name }}</td><td>{{ c.filed }}</td><td>{{ c.resolved }}</td></tr>{% endfor %}</tbody>
+    <thead><tr><th>{{ _('Category') }}</th><th>{{ _('Filed this month') }}</th><th>{{ _('Resolved this month') }}</th></tr></thead>
+    <tbody>{% for c in categories %}<tr><td>{{ _(c.name) }}</td><td>{{ c.filed }}</td><td>{{ c.resolved }}</td></tr>{% endfor %}</tbody>
   </table></div>
 
-  <h2>By ward</h2>
+  <h2>{{ _('By ward') }}</h2>
   {% if wards %}
   <div class="table-wrap"><table>
-    <thead><tr><th>Ward</th><th>Filed this month</th><th>Resolved this month</th><th>Still open</th></tr></thead>
-    <tbody>{% for w in wards %}<tr><td>Ward {{ w.ward }}</td><td>{{ w.filed }}</td><td>{{ w.resolved }}</td><td>{{ w.open }}</td></tr>{% endfor %}</tbody>
+    <thead><tr><th>{{ _('Ward') }}</th><th>{{ _('Filed this month') }}</th><th>{{ _('Resolved this month') }}</th><th>{{ _('Still open') }}</th></tr></thead>
+    <tbody>{% for w in wards %}<tr><td>{{ _('Ward {n}', n=w.ward) }}</td><td>{{ w.filed }}</td><td>{{ w.resolved }}</td><td>{{ w.open }}</td></tr>{% endfor %}</tbody>
   </table></div>
-  {% else %}<p class="muted">No complaints were filed this month.</p>{% endif %}
+  {% else %}<p class="muted">{{ _('No complaints were filed this month.') }}</p>{% endif %}
 
-  <h2>By staff</h2>
+  <h2>{{ _('By staff') }}</h2>
   <div class="table-wrap"><table>
-    <thead><tr><th>Name</th><th>Assigned (filed this month)</th><th>Resolved this month</th></tr></thead>
-    <tbody>{% for s in staff_rows %}<tr><td>{{ s.name }}</td><td>{{ s.assigned }}</td><td>{{ s.resolved }}</td></tr>{% else %}<tr><td colspan="3">No staff accounts.</td></tr>{% endfor %}</tbody>
+    <thead><tr><th>{{ _('Name') }}</th><th>{{ _('Assigned (filed this month)') }}</th><th>{{ _('Resolved this month') }}</th></tr></thead>
+    <tbody>{% for s in staff_rows %}<tr><td>{{ s.name }}</td><td>{{ s.assigned }}</td><td>{{ s.resolved }}</td></tr>{% else %}<tr><td colspan="3">{{ _('No staff accounts.') }}</td></tr>{% endfor %}</tbody>
   </table></div>
 
-  <h2>Complaints filed this month</h2>
+  <h2>{{ _('Complaints filed this month') }}</h2>
   {% if filed %}
   <div class="table-wrap"><table>
-    <thead><tr><th>Complaint ID</th>{% if g.user.role == 'superadmin' %}<th>Gram Panchayat</th>{% endif %}<th>Category</th><th>Ward</th><th>Status</th><th>Filed on</th><th>Resolved on</th></tr></thead>
+    <thead><tr><th>{{ _('Complaint ID') }}</th>{% if g.user.role == 'superadmin' %}<th>{{ _('Gram Panchayat') }}</th>{% endif %}<th>{{ _('Category') }}</th><th>{{ _('Ward') }}</th><th>{{ _('Status') }}</th><th>{{ _('Filed on') }}</th><th>{{ _('Resolved on') }}</th></tr></thead>
     <tbody>
     {% for c in filed %}
-      <tr><td>{{ c.ref }}</td>{% if g.user.role == 'superadmin' %}<td>{{ c.panchayat.name if c.panchayat else '-' }}</td>{% endif %}<td>{{ c.category }}</td><td>{{ c.ward }}</td><td>{{ c.status }}</td><td>{{ c.created_at|dt }}</td><td>{{ c.resolved_at|dt }}</td></tr>
+      <tr><td>{{ c.ref }}</td>{% if g.user.role == 'superadmin' %}<td>{{ c.panchayat.name if c.panchayat else '-' }}</td>{% endif %}<td>{{ _(c.category) }}</td><td>{{ c.ward }}</td><td>{{ _(c.status) }}</td><td>{{ c.created_at|dt }}</td><td>{{ c.resolved_at|dt }}</td></tr>
     {% endfor %}
     </tbody>
   </table></div>
-  {% else %}<p class="muted">No complaints were filed this month.</p>{% endif %}
+  {% else %}<p class="muted">{{ _('No complaints were filed this month.') }}</p>{% endif %}
 
   <div class="signatures">
-    <div>Prepared by<br><span>{{ g.user.name }}</span></div>
-    <div>Approved by<br><span>&nbsp;</span></div>
+    <div>{{ _('Prepared by') }}<br><span>{{ g.user.name }}</span></div>
+    <div>{{ _('Approved by') }}<br><span>&nbsp;</span></div>
   </div>
 </div>
 {% endblock %}

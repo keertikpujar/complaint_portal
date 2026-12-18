@@ -1,12 +1,12 @@
 <div class="grid-3">
-  <div class="card"><h2>By status</h2><div class="chart-box"><canvas id="statusChart"></canvas></div></div>
-  <div class="card"><h2>By category</h2><div class="chart-box"><canvas id="categoryChart"></canvas></div></div>
+  <div class="card"><h2>{{ _('By status') }}</h2><div class="chart-box"><canvas id="statusChart"></canvas></div></div>
+  <div class="card"><h2>{{ _('By category') }}</h2><div class="chart-box"><canvas id="categoryChart"></canvas></div></div>
   <div class="card"><h2>{{ charts.third.title }}</h2><div class="chart-box"><canvas id="thirdChart"></canvas></div></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
   const charts = {{ charts|tojson }};
-  const palette = ['#2f7d5b', '#e0a526', '#3b7dd8', '#7a4fb5', '#c9503c', '#7f8c8d'];
+  const palette = ['#15407a', '#e0a526', '#3b7dd8', '#7a4fb5', '#c9503c', '#7f8c8d'];
 
   if (window.Chart) {
     new Chart(document.getElementById('statusChart'), {
@@ -16,7 +16,7 @@
     });
     new Chart(document.getElementById('categoryChart'), {
       type: 'bar',
-      data: { labels: charts.category.labels, datasets: [{ data: charts.category.values, backgroundColor: '#2f7d5b' }] },
+      data: { labels: charts.category.labels, datasets: [{ data: charts.category.values, backgroundColor: '#15407a' }] },
       options: { maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } },
                  scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
     });
@@ -27,6 +27,6 @@
                  scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
     });
   } else {
-    document.querySelectorAll('.chart-box').forEach(b => b.textContent = 'Charts need an internet connection.');
+    document.querySelectorAll('.chart-box').forEach(b => b.textContent = GPT('Charts need an internet connection.'));
   }
 </script>

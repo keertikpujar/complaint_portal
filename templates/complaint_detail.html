@@ -1,38 +1,38 @@
 {% extends 'base.html' %}
 {% from '_macros.html' import badge, timeline, csrf %}
-{% block title %}Complaint {{ c.ref }}{% endblock %}
+{% block title %}{{ _('Complaint {ref}', ref=c.ref) }}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>Complaint {{ c.ref }} {{ badge(c.status) }}</h1>
+  <h1>{{ _('Complaint {ref}', ref=c.ref) }} {{ badge(c.status) }}</h1>
 </div>
 
 <div class="grid-2">
   <div class="card">
-    <h2>Details</h2>
+    <h2>{{ _('Details') }}</h2>
     <dl class="details">
-      <dt>Category</dt><dd>{{ c.category }}</dd>
-      <dt>Gram Panchayat</dt><dd>{{ c.panchayat.label if c.panchayat else '-' }}</dd>
-      <dt>Ward</dt><dd>{{ c.ward }}</dd>
-      <dt>Landmark</dt><dd>{{ c.location or '-' }}</dd>
-      <dt>Filed by</dt><dd>{% if g.user.role != 'citizen' %}{{ c.user.name }} ({{ c.user.phone }}){% elif c.user_id == g.user.id %}You{% else %}Another citizen{% endif %}</dd>
-      <dt>Filed on</dt><dd>{{ c.created_at|dt }}</dd>
-      <dt>Reported by</dt><dd>{{ c.reporters }} {{ 'person' if c.reporters == 1 else 'people' }}</dd>
-      <dt>Assigned to</dt><dd>{{ c.staff.name if c.staff else 'Not assigned yet' }}</dd>
-      {% if c.is_overdue and g.user.role != 'citizen' %}<dt>Alert</dt><dd><span class="badge s-rejected">Overdue</span></dd>{% endif %}
+      <dt>{{ _('Category') }}</dt><dd>{{ _(c.category) }}</dd>
+      <dt>{{ _('Gram Panchayat') }}</dt><dd>{{ c.panchayat.label if c.panchayat else '-' }}</dd>
+      <dt>{{ _('Ward') }}</dt><dd>{{ c.ward }}</dd>
+      <dt>{{ _('Landmark') }}</dt><dd>{{ c.location or '-' }}</dd>
+      <dt>{{ _('Filed by') }}</dt><dd>{% if g.user.role != 'citizen' %}{{ c.user.name }} ({{ c.user.phone }}){% elif c.user_id == g.user.id %}{{ _('You') }}{% else %}{{ _('Another citizen') }}{% endif %}</dd>
+      <dt>{{ _('Filed on') }}</dt><dd>{{ c.created_at|dt }}</dd>
+      <dt>{{ _('Reported by') }}</dt><dd>{{ people(c.reporters) }}</dd>
+      <dt>{{ _('Assigned to') }}</dt><dd>{{ c.staff.name if c.staff else _('Not assigned yet') }}</dd>
+      {% if c.is_overdue and g.user.role != 'citizen' %}<dt>{{ _('Alert') }}</dt><dd><span class="badge s-rejected">{{ _('Overdue') }}</span></dd>{% endif %}
     </dl>
-    <h3>Description</h3>
+    <h3>{{ _('Description') }}</h3>
     <p class="pre">{{ c.description }}</p>
     {% if c.image %}
-      <h3>Photo</h3>
-      <img class="photo" src="{{ url_for('photo', name=c.image) }}" alt="Photo attached to complaint {{ c.ref }}">
+      <h3>{{ _('Photo') }}</h3>
+      <img class="photo" src="{{ url_for('static', filename='uploads/' + c.image) }}" alt="{{ _('Photo attached to complaint {ref}', ref=c.ref) }}">
     {% endif %}
     {% if c.has_pin %}
-      <h3>Location on the map</h3>
+      <h3>{{ _('Location on the map') }}</h3>
       <div class="map-view map-box" data-lat="{{ c.latitude }}" data-lng="{{ c.longitude }}" data-color="{{ status_colors.get(c.status, '#c9503c') }}" hidden></div>
       <p class="map-links">
-        <a href="https://www.google.com/maps/search/?api=1&amp;query={{ c.latitude }},{{ c.longitude }}" target="_blank" rel="noopener">Open in Google Maps</a>
+        <a href="https://www.google.com/maps/search/?api=1&amp;query={{ c.latitude }},{{ c.longitude }}" target="_blank" rel="noopener">{{ _('Open in Google Maps') }}</a>
         {% if g.user.role != 'citizen' %}
-          &middot; <a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ c.latitude }},{{ c.longitude }}" target="_blank" rel="noopener">Get directions</a>
+          &middot; <a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ c.latitude }},{{ c.longitude }}" target="_blank" rel="noopener">{{ _('Get directions') }}</a>
         {% endif %}
         <span class="muted small">({{ '%.5f'|format(c.latitude) }}, {{ '%.5f'|format(c.longitude) }})</span>
       </p>
@@ -41,51 +41,51 @@
 
   <div>
     <div class="card">
-      <h2>Progress</h2>
+      <h2>{{ _('Progress') }}</h2>
       {{ timeline(c.updates, true, g.user.role, g.user.id) }}
     </div>
 
     {% if g.user.role != 'citizen' and c.supports %}
     <div class="card">
-      <h2>Also affected ({{ c.supports|length }})</h2>
+      <h2>{{ _('Also affected ({n})', n=c.supports|length) }}</h2>
       <ul class="plain">
-        {% for s in c.supports %}<li>{{ s.user.name }} ({{ s.user.phone }}), ward {{ s.user.ward or '-' }}</li>{% endfor %}
+        {% for s in c.supports %}<li>{{ s.user.name }} ({{ s.user.phone }}), {{ _('ward {w}', w=s.user.ward or '-') }}</li>{% endfor %}
       </ul>
     </div>
     {% endif %}
 
     {% if can_assign %}
     <div class="card">
-      <h2>{{ 'Reassign' if c.staff else 'Assign to staff' }}</h2>
+      <h2>{{ _('Reassign') if c.staff else _('Assign to staff') }}</h2>
       {% if staff_list %}
       <form method="post" action="{{ url_for('assign', ref=c.ref) }}">
         {{ csrf() }}<input type="hidden" name="back" value="detail">
-        <label>Staff member
+        <label>{{ _('Staff member') }}
           <select name="staff_id" required>
-            <option value="">Select staff</option>
+            <option value="">{{ _('Select staff') }}</option>
             {% for s in staff_list %}<option value="{{ s.id }}" {{ 'selected' if c.assigned_to == s.id }}>{{ s.name }}</option>{% endfor %}
           </select>
         </label>
-        <button class="btn" type="submit">Assign</button>
+        <button class="btn" type="submit">{{ _('Assign') }}</button>
       </form>
-      {% else %}<p class="muted">This Gram Panchayat has no staff yet. Its admin must add staff first.</p>{% endif %}
+      {% else %}<p class="muted">{{ _('This Gram Panchayat has no staff yet. Its admin must add staff first.') }}</p>{% endif %}
     </div>
     {% endif %}
 
     {% if can_update %}
     <div class="card">
-      <h2>Update status</h2>
+      <h2>{{ _('Update status') }}</h2>
       <form method="post" action="{{ url_for('update_status', ref=c.ref) }}">
         {{ csrf() }}
-        <label>New status
+        <label>{{ _('New status') }}
           <select name="status" required>
-            {% for s in STAFF_STATUSES %}<option value="{{ s }}" {{ 'selected' if c.status == s }}>{{ s }}</option>{% endfor %}
+            {% for s in STAFF_STATUSES %}<option value="{{ s }}" {{ 'selected' if c.status == s }}>{{ _(s) }}</option>{% endfor %}
           </select>
         </label>
-        <label>Remark (required if rejecting)
-          <textarea name="remark" rows="3" maxlength="300" placeholder="What was done, or why it is rejected"></textarea>
+        <label>{{ _('Remark (required if rejecting)') }}
+          <textarea name="remark" rows="3" maxlength="300" placeholder="{{ _('What was done, or why it is rejected') }}"></textarea>
         </label>
-        <button class="btn" type="submit">Save update</button>
+        <button class="btn" type="submit">{{ _('Save update') }}</button>
       </form>
     </div>
     {% endif %}

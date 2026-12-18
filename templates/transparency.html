@@ -1,47 +1,47 @@
 {% extends 'base.html' %}
 {% from '_picker.html' import picker %}
-{% block title %}Public transparency report{% endblock %}
+{% block title %}{{ _('Public transparency report') }}{% endblock %}
 {% block content %}
-<h1>Public transparency report</h1>
-<p class="muted">How Gram Panchayats are handling complaints. This page shows only counts and averages. No names or complaint details are shown.</p>
+<h1>{{ _('Public transparency report') }}</h1>
+<p class="muted">{{ _('How Gram Panchayats are handling complaints. This page shows only counts and averages. No names or complaint details are shown.') }}</p>
 
 <form method="get" class="card">
-  <h2>Choose an area</h2>
-  <p class="muted small">Leave everything empty for all of India, or narrow it down to a state, district, taluk or one Gram Panchayat.</p>
+  <h2>{{ _('Choose an area') }}</h2>
+  <p class="muted small">{{ _('Leave everything empty for all of India, or narrow it down to a state, district, taluk or one Gram Panchayat.') }}</p>
   {{ picker('filter', init) }}
   <div class="btn-row">
-    <button class="btn" type="submit">Show</button>
-    <a class="btn ghost" href="{{ url_for('transparency') }}">All of India</a>
+    <button class="btn" type="submit">{{ _('Show') }}</button>
+    <a class="btn ghost" href="{{ url_for('transparency') }}">{{ _('All of India') }}</a>
   </div>
 </form>
 
 <h2>{{ scope }}</h2>
 <div class="stats">
-  <div class="stat"><div class="num">{{ stats.total }}</div><div>Received</div></div>
-  <div class="stat good"><div class="num">{{ stats.resolved }}</div><div>Resolved</div></div>
-  <div class="stat warn"><div class="num">{{ stats.pending }}</div><div>Pending</div></div>
-  <div class="stat"><div class="num">{{ rate }}%</div><div>Resolution rate</div></div>
-  <div class="stat"><div class="num">{{ stats.avg_days if stats.avg_days is not none else '-' }}</div><div>Avg. days to resolve</div></div>
+  <div class="stat"><div class="num">{{ stats.total }}</div><div>{{ _('Received') }}</div></div>
+  <div class="stat good"><div class="num">{{ stats.resolved }}</div><div>{{ _('Resolved') }}</div></div>
+  <div class="stat warn"><div class="num">{{ stats.pending }}</div><div>{{ _('Pending') }}</div></div>
+  <div class="stat"><div class="num">{{ rate }}%</div><div>{{ _('Resolution rate') }}</div></div>
+  <div class="stat"><div class="num">{{ stats.avg_days if stats.avg_days is not none else '-' }}</div><div>{{ _('Avg. days to resolve') }}</div></div>
 </div>
 
 {% include '_charts.html' %}
 
-<h2>Summary by {{ title_col|lower }}</h2>
+<h2>{{ _('Summary by {col}', col=_(title_col)|lower) }}</h2>
 {% if rows %}
 <div class="table-wrap"><table>
-  <thead><tr><th>{{ title_col }}</th><th>Received</th><th>Resolved</th><th>Still open</th><th>Average days</th></tr></thead>
+  <thead><tr><th>{{ _(title_col) }}</th><th>{{ _('Received') }}</th><th>{{ _('Resolved') }}</th><th>{{ _('Still open') }}</th><th>{{ _('Average days') }}</th></tr></thead>
   <tbody>
   {% for r in rows %}
     <tr><td>{{ r.label }}</td><td>{{ r.received }}</td><td>{{ r.resolved }}</td><td>{{ r.open }}</td><td>{{ r.avg_days if r.avg_days is not none else '-' }}</td></tr>
   {% endfor %}
-    <tr class="total-row"><td>Total</td><td>{{ stats.total }}</td><td>{{ stats.resolved }}</td><td>{{ stats.pending }}</td><td>{{ stats.avg_days if stats.avg_days is not none else '-' }}</td></tr>
+    <tr class="total-row"><td>{{ _('Total') }}</td><td>{{ stats.total }}</td><td>{{ stats.resolved }}</td><td>{{ stats.pending }}</td><td>{{ stats.avg_days if stats.avg_days is not none else '-' }}</td></tr>
   </tbody>
 </table></div>
-{% else %}<div class="card empty"><p>No complaints have been filed in this area yet.</p></div>{% endif %}
+{% else %}<div class="card empty"><p>{{ _('No complaints have been filed in this area yet.') }}</p></div>{% endif %}
 
-<p class="muted small">Updated on {{ now|dt }}</p>
+<p class="muted small">{{ _('Updated on {date}', date=now|dt) }}</p>
 {% if not g.user %}
-<p><a class="btn" href="{{ url_for('register') }}">Have a problem in your village? Register and file a complaint.</a></p>
+<p><a class="btn" href="{{ url_for('register') }}">{{ _('Have a problem in your village? Register and file a complaint.') }}</a></p>
 {% endif %}
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/gp_picker.js') }}"></script>{% endblock %}

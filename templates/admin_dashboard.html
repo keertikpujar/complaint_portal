@@ -1,69 +1,69 @@
 {% extends 'base.html' %}
 {% from '_macros.html' import badge %}
-{% block title %}Admin dashboard{% endblock %}
+{% block title %}{{ _('Admin dashboard') }}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
-    <h1>{{ 'Super admin dashboard' if g.user.role == 'superadmin' else 'Admin dashboard' }}</h1>
+    <h1>{{ _('Super admin dashboard') if g.user.role == 'superadmin' else _('Admin dashboard') }}</h1>
     <p class="muted">{{ scope }}</p>
   </div>
-  <a class="btn" href="{{ url_for('admin_complaints') }}">Manage complaints</a>
+  <a class="btn" href="{{ url_for('admin_complaints') }}">{{ _('Manage complaints') }}</a>
 </div>
 
 <div class="stats">
-  <div class="stat"><div class="num">{{ stats.total }}</div><div>Total complaints</div></div>
-  <div class="stat"><div class="num">{{ stats.pending }}</div><div>Pending</div></div>
-  <div class="stat warn"><div class="num">{{ stats.unassigned }}</div><div>Not assigned</div></div>
-  <div class="stat bad"><div class="num">{{ stats.overdue_list|length }}</div><div>Overdue (&gt; 3 days)</div></div>
-  <div class="stat good"><div class="num">{{ stats.resolved }}</div><div>Resolved</div></div>
-  <div class="stat"><div class="num">{{ stats.avg_days if stats.avg_days is not none else '-' }}</div><div>Avg. days to resolve</div></div>
+  <div class="stat"><div class="num">{{ stats.total }}</div><div>{{ _('Total complaints') }}</div></div>
+  <div class="stat"><div class="num">{{ stats.pending }}</div><div>{{ _('Pending') }}</div></div>
+  <div class="stat warn"><div class="num">{{ stats.unassigned }}</div><div>{{ _('Not assigned') }}</div></div>
+  <div class="stat bad"><div class="num">{{ stats.overdue_list|length }}</div><div>{{ _('Overdue (> 3 days)') }}</div></div>
+  <div class="stat good"><div class="num">{{ stats.resolved }}</div><div>{{ _('Resolved') }}</div></div>
+  <div class="stat"><div class="num">{{ stats.avg_days if stats.avg_days is not none else '-' }}</div><div>{{ _('Avg. days to resolve') }}</div></div>
   {% if extra %}
-  <div class="stat"><div class="num">{{ extra.admin_count }}</div><div>Panchayats with an admin</div></div>
-  <div class="stat bad"><div class="num">{{ extra.without_admin }}</div><div>Panchayats with complaints but no admin</div></div>
+  <div class="stat"><div class="num">{{ extra.admin_count }}</div><div>{{ _('Panchayats with an admin') }}</div></div>
+  <div class="stat bad"><div class="num">{{ extra.without_admin }}</div><div>{{ _('Panchayats with complaints but no admin') }}</div></div>
   {% endif %}
 </div>
 
 {% include '_charts.html' %}
 
 {% if extra %}
-<h2>Gram Panchayats with the most complaints</h2>
+<h2>{{ _('Gram Panchayats with the most complaints') }}</h2>
 {% if extra.top_panchayats %}
 <div class="table-wrap"><table>
-  <thead><tr><th>Gram Panchayat</th><th>Received</th><th>Resolved</th><th>Still open</th><th>Average days</th></tr></thead>
+  <thead><tr><th>{{ _('Gram Panchayat') }}</th><th>{{ _('Received') }}</th><th>{{ _('Resolved') }}</th><th>{{ _('Still open') }}</th><th>{{ _('Average days') }}</th></tr></thead>
   <tbody>
   {% for r in extra.top_panchayats %}
     <tr><td>{{ r.label }}</td><td>{{ r.received }}</td><td>{{ r.resolved }}</td><td>{{ r.open }}</td><td>{{ r.avg_days if r.avg_days is not none else '-' }}</td></tr>
   {% endfor %}
   </tbody>
 </table></div>
-{% else %}<div class="card empty"><p>No complaints yet.</p></div>{% endif %}
+{% else %}<div class="card empty"><p>{{ _('No complaints yet.') }}</p></div>{% endif %}
 {% endif %}
 
-<h2>Most reported open problems</h2>
+<h2>{{ _('Most reported open problems') }}</h2>
 {% if stats.top_reported %}
 <div class="table-wrap"><table>
-  <thead><tr><th>Complaint ID</th><th>Category</th><th>Ward</th><th>Reported by</th><th>Status</th><th></th></tr></thead>
+  <thead><tr><th>{{ _('Complaint ID') }}</th><th>{{ _('Category') }}</th><th>{{ _('Ward') }}</th><th>{{ _('Reported by') }}</th><th>{{ _('Status') }}</th><th></th></tr></thead>
   <tbody>
   {% for c in stats.top_reported %}
-    <tr><td><strong>{{ c.ref }}</strong></td><td>{{ c.category }}</td><td>{{ c.ward }}</td>
-    <td><span class="count">{{ c.reporters }} people</span></td><td>{{ badge(c.status) }}</td>
-    <td><a href="{{ url_for('complaint_detail', ref=c.ref) }}">View</a></td></tr>
+    <tr><td><strong>{{ c.ref }}</strong></td><td>{{ _(c.category) }}</td><td>{{ c.ward }}</td>
+    <td><span class="count">{{ people(c.reporters) }}</span></td><td>{{ badge(c.status) }}</td>
+    <td><a href="{{ url_for('complaint_detail', ref=c.ref) }}">{{ _('View') }}</a></td></tr>
   {% endfor %}
   </tbody>
 </table></div>
-{% else %}<div class="card empty"><p>No problem has been reported by more than one person yet.</p></div>{% endif %}
+{% else %}<div class="card empty"><p>{{ _('No problem has been reported by more than one person yet.') }}</p></div>{% endif %}
 
-<h2>Pending for too long</h2>
+<h2>{{ _('Pending for too long') }}</h2>
 {% if stats.overdue_list %}
 <div class="table-wrap"><table>
-  <thead><tr><th>Complaint ID</th><th>Category</th><th>Ward</th><th>Status</th><th>Filed on</th><th>Assigned to</th><th></th></tr></thead>
+  <thead><tr><th>{{ _('Complaint ID') }}</th><th>{{ _('Category') }}</th><th>{{ _('Ward') }}</th><th>{{ _('Status') }}</th><th>{{ _('Filed on') }}</th><th>{{ _('Assigned to') }}</th><th></th></tr></thead>
   <tbody>
   {% for c in stats.overdue_list %}
-    <tr><td><strong>{{ c.ref }}</strong></td><td>{{ c.category }}</td><td>{{ c.ward }}</td><td>{{ badge(c.status) }}</td>
-    <td>{{ c.created_at|dt }}</td><td>{{ c.staff.name if c.staff else 'Not assigned' }}</td>
-    <td><a href="{{ url_for('complaint_detail', ref=c.ref) }}">View</a></td></tr>
+    <tr><td><strong>{{ c.ref }}</strong></td><td>{{ _(c.category) }}</td><td>{{ c.ward }}</td><td>{{ badge(c.status) }}</td>
+    <td>{{ c.created_at|dt }}</td><td>{{ c.staff.name if c.staff else _('Not assigned') }}</td>
+    <td><a href="{{ url_for('complaint_detail', ref=c.ref) }}">{{ _('View') }}</a></td></tr>
   {% endfor %}
   </tbody>
 </table></div>
-{% else %}<div class="card empty"><p>No overdue complaints.</p></div>{% endif %}
+{% else %}<div class="card empty"><p>{{ _('No overdue complaints.') }}</p></div>{% endif %}
 {% endblock %}

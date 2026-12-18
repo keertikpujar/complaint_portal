@@ -1,21 +1,21 @@
 {% extends 'base.html' %}
-{% block title %}Notifications{% endblock %}
+{% block title %}{{ _('Notifications') }}{% endblock %}
 {% block content %}
-<h1>Notifications</h1>
+<h1>{{ _('Notifications') }}</h1>
 {% if items %}
 <div class="card">
   <ul class="notes">
   {% for n in items %}
     <li class="{{ 'unread' if n.id in unread_ids }}">
-      <div>{{ n.message }}</div>
+      <div>{{ tn(n.message) }}</div>
       <div class="muted small">{{ n.created_at|dt }}
-        {% if n.complaint %} &middot; <a href="{{ url_for('complaint_detail', ref=n.complaint.ref) }}">Open {{ n.complaint.ref }}</a>{% endif %}
+        {% if n.complaint %} &middot; <a href="{{ url_for('complaint_detail', ref=n.complaint.ref) }}">{{ _('Open {ref}', ref=n.complaint.ref) }}</a>{% endif %}
       </div>
     </li>
   {% endfor %}
   </ul>
 </div>
 {% else %}
-<div class="card empty"><p>No notifications yet.</p></div>
+<div class="card empty"><p>{{ _('No notifications yet.') }}</p></div>
 {% endif %}
 {% endblock %}
