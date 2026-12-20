@@ -29,9 +29,7 @@ python demo_data.py
 | Panchayat admin | the super admin | sees only the complaints of **their own** Gram Panchayat, assigns staff, makes reports, creates staff |
 | Super admin | created on first start | creates Panchayat admins, sees everything |
 
-First login: super admin **9999999999 / admin123** (set `ADMIN_PHONE` and `ADMIN_PASSWORD` before running on a public server).
-Then: *Panchayat admins* > create an admin for a Gram Panchayat > log in as that admin > *Staff* > create staff.
-If nobody runs a Gram Panchayat yet, its new complaints are shown to the super admin ("no admin yet").
+
 
 Workflow: citizen files a complaint > admin of that Gram Panchayat assigns staff > staff updates the status > citizen tracks it and gets notifications.
 
