@@ -27,8 +27,9 @@
     <div class="util-right">
       {% if request.endpoint not in ('admin_reset_request', 'admin_reset_by_phone') %}
       <span class="langs" role="group" aria-label="{{ _('Language') }}">
+        {%- set lang_next = request.full_path.rstrip('?') if request.full_path|length <= 500 else request.path %}
         {%- for code, label in LANGS.items() %}
-        <a href="{{ url_for('set_language', code=code, next=request.full_path.rstrip('?')) }}" lang="{{ code }}" hreflang="{{ code }}"{% if code == lang %} class="active" aria-current="true"{% endif %}>{{ label }}</a>
+        <a href="{{ url_for('set_language', code=code, next=lang_next) }}" lang="{{ code }}" hreflang="{{ code }}"{% if code == lang %} class="active" aria-current="true"{% endif %}>{{ label }}</a>
         {%- endfor %}
       </span>
       <span class="sep" aria-hidden="true"></span>
