@@ -5,7 +5,7 @@
 <div class="card narrow">
   <h1>{{ _('Track a complaint') }}</h1>
   <form method="get" class="track-box">
-    <input name="ref" value="{{ ref }}" placeholder="{{ _('e.g. GP-2026-00001') }}" aria-label="{{ _('Complaint ID') }}" required>
+    <input name="ref" value="{{ ref }}" maxlength="40" placeholder="{{ _('e.g. GP-2026-00001') }}" aria-label="{{ _('Complaint ID') }}" required>
     <button class="btn" type="submit">{{ _('Track') }}</button>
   </form>
 </div>

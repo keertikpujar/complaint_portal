@@ -25,11 +25,12 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from functools import wraps
 
-from flask import (Flask, Response, abort, flash, g, jsonify, redirect, render_template,
-                   request, session, url_for)
+from flask import (Flask, Response, abort, flash, g, jsonify, make_response, redirect,
+                   render_template, request, session, url_for)
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import or_
 from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.serving import WSGIRequestHandler
 
 import directory
 import geo_match
@@ -60,6 +61,14 @@ ROLE_NAMES = {"citizen": "Citizen", "staff": "Staff", "admin": "Panchayat Admin"
 WARDS = [str(i) for i in range(1, 41)]                      # Ward 1 .. 40
 ALLOWED_IMAGES = {"png", "jpg", "jpeg"}
 OVERDUE_DAYS = 3                                            # pending longer than this = overdue
+NAME_MAX_LEN = 80
+PASSWORD_MIN_LEN = 6
+PASSWORD_MAX_LEN = 128
+MAX_REF_LEN = 40
+LOGIN_MAX_ATTEMPTS = 5                                      # wrong passwords per phone before lockout
+LOGIN_IP_MAX_ATTEMPTS = 30                                  # wrong passwords per IP before lockout
+LOGIN_WINDOW_MINUTES = 15
+LOGIN_LOCK_MINUTES = 15
 INDIA_LAT = (6.0, 37.6)                                     # a map pin must fall inside India
 INDIA_LNG = (68.0, 97.5)
 STATUS_COLORS = {"Submitted": "#3b7dd8", "Assigned": "#7a4fb5", "In Progress": "#e0a526",
@@ -204,6 +213,21 @@ class Notification(db.Model):
     complaint = db.relationship("Complaint")
 
 
+class UserSession(db.Model):
+    """Server-side session tokens so logging out immediately invalidates the old cookie."""
+    id = db.Column(db.String(64), primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+
+
+class LoginAttempt(db.Model):
+    """Tracks failed login attempts per phone number and IP address."""
+    key = db.Column(db.String(100), primary_key=True)
+    count = db.Column(db.Integer, nullable=False, default=0)
+    window_start = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    locked_until = db.Column(db.DateTime)
+
+
 # --------------------------------------------------------------------------
 # Small helpers
 # --------------------------------------------------------------------------
@@ -226,6 +250,104 @@ def parse_int(value):
 
 def phone_ok(phone):
     return bool(re.fullmatch(r"[6-9]\d{9}", phone or ""))
+
+
+def name_error(name, empty_msg):
+    """Validate a person's name, giving a clear message when it is too long."""
+    if len(name) < 2:
+        return _(empty_msg)
+    if len(name) > NAME_MAX_LEN:
+        return _("Name is too long (max {n} characters).", n=NAME_MAX_LEN)
+    return None
+
+
+def password_error(password, new=False):
+    """Reject empty, whitespace-only, too-short, or too-long passwords."""
+    if not password or not password.strip():
+        return _("New password cannot be blank or only spaces." if new else "Password cannot be blank or only spaces.")
+    if len(password.strip()) < PASSWORD_MIN_LEN:
+        return _("New password must be at least {n} characters." if new else "Password must be at least {n} characters.", n=PASSWORD_MIN_LEN)
+    if len(password) > PASSWORD_MAX_LEN:
+        return _("New password is too long (max {n} characters)." if new else "Password is too long (max {n} characters).", n=PASSWORD_MAX_LEN)
+    return None
+
+
+def create_session(user):
+    """Create a server-side session token and bind it to the browser cookie."""
+    sid = secrets.token_urlsafe(32)
+    db.session.add(UserSession(id=sid, user_id=user.id))
+    db.session.commit()
+    session.clear()
+    session["user_id"] = user.id
+    session["sid"] = sid
+
+
+def revoke_session():
+    """Delete the current server-side session token so the old cookie stops working."""
+    sid = session.get("sid")
+    if sid:
+        row = db.session.get(UserSession, sid)
+        if row:
+            db.session.delete(row)
+            db.session.commit()
+
+
+def revoke_all_user_sessions(user_id, keep_sid=None):
+    """Revoke all server-side sessions for a user (optionally keeping the current one)."""
+    query = UserSession.query.filter_by(user_id=user_id)
+    if keep_sid:
+        query = query.filter(UserSession.id != keep_sid)
+    query.delete(synchronize_session=False)
+
+
+def _login_limits(phone, ip):
+    limits = []
+    if phone:
+        limits.append((f"phone:{phone[:40]}", LOGIN_MAX_ATTEMPTS))
+    if ip:
+        limits.append((f"ip:{ip[:60]}", LOGIN_IP_MAX_ATTEMPTS))
+    return limits
+
+
+def login_locked_seconds(phone, ip):
+    """Seconds remaining on any active login lockout for this phone number or IP."""
+    now = datetime.now()
+    remaining = 0
+    for key, _limit in _login_limits(phone, ip):
+        row = db.session.get(LoginAttempt, key)
+        if row and row.locked_until and row.locked_until > now:
+            remaining = max(remaining, int(math.ceil((row.locked_until - now).total_seconds())))
+    return remaining
+
+
+def record_failed_login(phone, ip):
+    """Record a failed login attempt and lock out the phone/IP after too many failures."""
+    now = datetime.now()
+    window = timedelta(minutes=LOGIN_WINDOW_MINUTES)
+    for key, limit in _login_limits(phone, ip):
+        row = db.session.get(LoginAttempt, key)
+        if not row:
+            row = LoginAttempt(key=key, count=1, window_start=now)
+            db.session.add(row)
+        elif now - row.window_start > window or (row.locked_until and row.locked_until <= now):
+            row.count = 1
+            row.window_start = now
+            row.locked_until = None
+        else:
+            row.count += 1
+        if row.count >= limit:
+            row.locked_until = now + timedelta(minutes=LOGIN_LOCK_MINUTES)
+    db.session.commit()
+
+
+def clear_login_attempts(phone):
+    """Clear the failed-attempt counter for a phone number after login or password reset."""
+    if not phone:
+        return
+    row = db.session.get(LoginAttempt, f"phone:{phone[:40]}")
+    if row:
+        db.session.delete(row)
+        db.session.commit()
 
 
 def home_for(user):
@@ -319,7 +441,8 @@ def manages(c):
 
 def can_view(c):
     return (manages(c) or c.user_id == g.user.id or c.assigned_to == g.user.id
-            or is_supporter(c, g.user.id))
+            or (c.panchayat_id is not None and c.panchayat_id == g.user.panchayat_id
+                and is_supporter(c, g.user.id)))
 
 
 def can_update(c):
@@ -422,7 +545,16 @@ def group_rows(complaints, key):
 @app.before_request
 def load_user_and_check_csrf():
     g.lang = i18n.pick_language(request)
-    g.user = db.session.get(User, session["user_id"]) if "user_id" in session else None
+    g.user = None
+    sid = session.get("sid")
+    uid = session.get("user_id")
+    if uid is not None or sid is not None:
+        row = db.session.get(UserSession, sid) if sid else None
+        user = db.session.get(User, uid) if (row and row.user_id == uid) else None
+        if user:
+            g.user = user
+        else:
+            session.clear()
     if request.method == "POST":
         token = request.form.get("csrf_token", "")
         if not token or not secrets.compare_digest(token, session.get("csrf_token", "")):
@@ -505,6 +637,12 @@ def not_found(e):
 @app.errorhandler(413)
 def too_large(e):
     return render_template("error.html", code=413, message=_("The photo is too large (max 2 MB).")), 413
+
+
+@app.errorhandler(414)
+def uri_too_long(e):
+    return render_template("error.html", code=414,
+                           message=_("The web address or complaint ID is too long. Please shorten it and try again.")), 414
 
 
 # --------------------------------------------------------------------------
@@ -625,7 +763,10 @@ def track():
     """Anyone can check a complaint's progress using only its unique ID."""
     ref = request.args.get("ref", "").strip().upper()
     complaint = None
-    if ref:
+    if len(ref) > MAX_REF_LEN:
+        flash(_("Complaint ID is too long (max {n} characters).", n=MAX_REF_LEN), "error")
+        ref = ""
+    elif ref:
         complaint = Complaint.query.filter_by(ref=ref).first()
         if not complaint:
             flash(_("No complaint found with that ID. Please check and try again."), "error")
@@ -704,16 +845,18 @@ def register():
         confirm = request.form.get("confirm", "")
         panchayat = ensure_panchayat(request.form.get("panchayat_id"))
         errors = []
-        if not 2 <= len(name) <= 80:
-            errors.append(_("Enter your full name."))
+        name_err = name_error(name, "Enter your full name.")
+        if name_err:
+            errors.append(name_err)
         if not phone_ok(phone):
             errors.append(_("Enter a valid 10-digit mobile number."))
         if not panchayat:
             errors.append(_("Select your State, District, Taluk and Gram Panchayat."))
         if ward not in WARDS:
             errors.append(_("Select your ward."))
-        if len(password) < 6:
-            errors.append(_("Password must be at least 6 characters."))
+        pw_err = password_error(password)
+        if pw_err:
+            errors.append(pw_err)
         if password != confirm:
             errors.append(_("Passwords do not match."))
         if not errors and User.query.filter_by(phone=phone).first():
@@ -739,12 +882,28 @@ def login():
     if request.method == "POST":
         phone = request.form.get("phone", "").strip()
         password = request.form.get("password", "")
+        ip = request.remote_addr or ""
+        retry_after = login_locked_seconds(phone, ip)
+        if retry_after > 0:
+            mins = max(1, math.ceil(retry_after / 60))
+            flash(_("Too many wrong passwords. Please wait {n} minute(s) and try again.", n=mins), "error")
+            resp = make_response(render_template("login.html"), 429)
+            resp.headers["Retry-After"] = str(retry_after)
+            return resp
         user = User.query.filter_by(phone=phone).first()
         if user and user.check_password(password):
-            session.clear()
-            session["user_id"] = user.id
+            clear_login_attempts(phone)
+            create_session(user)
             flash(_("Welcome, {name}.", name=user.name), "success")
             return redirect(home_for(user))
+        record_failed_login(phone, ip)
+        retry_after = login_locked_seconds(phone, ip)
+        if retry_after > 0:
+            mins = max(1, math.ceil(retry_after / 60))
+            flash(_("Too many wrong passwords. Please wait {n} minute(s) and try again.", n=mins), "error")
+            resp = make_response(render_template("login.html"), 429)
+            resp.headers["Retry-After"] = str(retry_after)
+            return resp
         flash(_("Wrong mobile number or password."), "error")
     return render_template("login.html")
 
@@ -753,6 +912,7 @@ def login():
 @login_required()
 def logout():
     if request.method == "POST":                 # user pressed "Yes, logout"
+        revoke_session()
         session.clear()
         flash(_("You have been logged out."), "success")
         return redirect(url_for("index"))
@@ -769,10 +929,11 @@ def change_password():
         current = request.form.get("current", "")
         new = request.form.get("new", "")
         confirm = request.form.get("confirm", "")
+        pw_err = password_error(new, new=True)
         if not g.user.check_password(current):
             flash(_("Your current password is wrong."), "error")
-        elif len(new) < 6:
-            flash(_("New password must be at least 6 characters."), "error")
+        elif pw_err:
+            flash(pw_err, "error")
         elif new != confirm:
             flash(_("The new passwords do not match."), "error")
         elif new == current:
@@ -780,6 +941,7 @@ def change_password():
         else:
             g.user.set_password(new)
             g.user.must_change_password = False
+            revoke_all_user_sessions(g.user.id, keep_sid=session.get("sid"))
             db.session.commit()
             flash(_("Your password was changed."), "success")
             return redirect(home_for(g.user))
@@ -813,6 +975,8 @@ def issue_temp_password(user):
     temp = "".join(secrets.choice(alphabet) for _ in range(8))
     user.set_password(temp)
     user.must_change_password = True
+    revoke_all_user_sessions(user.id)
+    clear_login_attempts(user.phone)
     return temp
 
 
@@ -972,7 +1136,7 @@ def similar():
     category = request.args.get("category", "")
     ward = request.args.get("ward", "")
     gp = parse_int(request.args.get("gp"))
-    if category not in CATEGORIES or ward not in WARDS or not gp:
+    if category not in CATEGORIES or ward not in WARDS or not gp or gp != g.user.panchayat_id:
         return jsonify([])
     rows = (Complaint.query
             .filter(Complaint.category == category, Complaint.ward == ward, Complaint.panchayat_id == gp,
@@ -995,6 +1159,8 @@ def similar():
 def support(ref):
     """'Same problem, add me': raises the reporter count instead of filing a duplicate."""
     c = Complaint.query.filter_by(ref=ref).first_or_404()
+    if c.panchayat_id is None or g.user.panchayat_id is None or c.panchayat_id != g.user.panchayat_id:
+        abort(403)
     if not c.is_open:
         flash(_("This complaint is already closed, so you cannot add yourself."), "error")
     elif c.user_id == g.user.id or is_supporter(c, g.user.id):
@@ -1179,12 +1345,14 @@ def admin_staff():
         phone = request.form.get("phone", "").strip()
         password = request.form.get("password", "")
         errors = []
-        if not 2 <= len(name) <= 80:
-            errors.append(_("Enter the staff member's name."))
+        name_err = name_error(name, "Enter the staff member's name.")
+        if name_err:
+            errors.append(name_err)
         if not phone_ok(phone):
             errors.append(_("Enter a valid 10-digit mobile number."))
-        if len(password) < 6:
-            errors.append(_("Password must be at least 6 characters."))
+        pw_err = password_error(password)
+        if pw_err:
+            errors.append(pw_err)
         if not errors and User.query.filter_by(phone=phone).first():
             errors.append(_("This mobile number is already registered."))
         if errors:
@@ -1213,14 +1381,16 @@ def superadmin_admins():
         password = request.form.get("password", "")
         panchayat = ensure_panchayat(request.form.get("panchayat_id"))
         errors = []
-        if not 2 <= len(name) <= 80:
-            errors.append(_("Enter the admin's name."))
+        name_err = name_error(name, "Enter the admin's name.")
+        if name_err:
+            errors.append(name_err)
         if not phone_ok(phone):
             errors.append(_("Enter a valid 10-digit mobile number."))
         if not panchayat:
             errors.append(_("Select the State, District, Taluk and Gram Panchayat this admin will run."))
-        if len(password) < 6:
-            errors.append(_("Password must be at least 6 characters."))
+        pw_err = password_error(password)
+        if pw_err:
+            errors.append(pw_err)
         if not errors and User.query.filter_by(phone=phone).first():
             errors.append(_("This mobile number is already registered."))
         if errors:
@@ -1400,6 +1570,32 @@ with app.app_context():
     ensure_columns()
     seed_default_users()
 
+class PortalRequestHandler(WSGIRequestHandler):
+    """Serve the portal's styled error page when Python's HTTP layer rejects an oversized URI (414)."""
+    def send_error(self, code, message=None, explain=None):
+        if code == 414:
+            try:
+                with app.test_request_context("/"):
+                    g.lang = "en"
+                    g.user = None
+                    body = render_template(
+                        "error.html", code=414,
+                        message=_("The web address or complaint ID is too long. Please shorten it and try again.")
+                    ).encode("utf-8")
+                self.log_error("code %d, message %s", code, "URI Too Long")
+                self.send_response(414, "URI Too Long")
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Connection", "close")
+                self.end_headers()
+                if self.command != "HEAD":
+                    self.wfile.write(body)
+                return
+            except Exception:
+                pass
+        super().send_error(code, message, explain)
+
+
 if __name__ == "__main__":
     # debug=True auto-reloads while you edit. Turn it off when deploying.
-    app.run(debug=True)
+    app.run(debug=True, request_handler=PortalRequestHandler)
