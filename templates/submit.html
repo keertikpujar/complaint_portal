@@ -78,9 +78,28 @@
         {% for c in CATEGORIES %}<option value="{{ c }}" {{ 'selected' if form.get('category') == c }}>{{ _(c) }}</option>{% endfor %}
       </select>
     </label>
-    <label>{{ _('Describe the problem') }}
-      <textarea name="description" rows="5" maxlength="1000" required placeholder="{{ _('What is wrong, since when, how many people are affected?') }}">{{ form.get('description', '') }}</textarea>
+    <label for="description">{{ _('Describe the problem') }}
+      <textarea id="description" name="description" rows="5" maxlength="1000" required placeholder="{{ _('What is wrong, since when, how many people are affected?') }}">{{ form.get('description', '') }}</textarea>
     </label>
+    <div id="desc-count" class="muted small char-count" aria-live="polite">0 / 1000</div>
+    <div id="voice-box" class="voice-box">
+      <div id="voice-controls" class="voice-controls">
+        <button type="button" id="btn-voice" class="btn voice-btn" aria-pressed="false" aria-controls="description">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
+          <span id="btn-voice-label">{{ _('Speak') }}</span>
+        </button>
+        <label class="voice-lang-label" for="voice-lang">{{ _('Speaking language') }}
+          <select id="voice-lang">
+            <option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
+            <option value="hi-IN">हिन्दी (Hindi)</option>
+            <option value="en-IN">English (India)</option>
+          </select>
+        </label>
+      </div>
+      <div id="voice-status" class="voice-status small" role="status" aria-live="polite" hidden><span class="voice-dot" aria-hidden="true"></span><span id="voice-status-text"></span></div>
+      <div id="voice-interim" class="voice-interim small" aria-live="polite" hidden></div>
+      <p class="muted small voice-note">{{ _("Your voice may be sent to your browser's speech service to convert it to text.") }}</p>
+    </div>
     <label>{{ _('Photo (optional, PNG or JPG, max 2 MB)') }}
       <input type="file" name="image" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
     </label>
@@ -91,6 +110,7 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/complaint_location.js') }}"></script>
+<script src="{{ url_for('static', filename='js/voice_input.js') }}"></script>
 <script>
 (function () {
   const category = document.querySelector('select[name=category]');

@@ -75,6 +75,10 @@ Lookups through OpenStreetMap are rate limited by them: for a busy public site u
 
 Every page has a language switch in the top bar: **English | ಕನ್ನಡ | हिन्दी**. The choice is remembered in a cookie for a year. It works without JavaScript.
 
+### Voice input (complaint description)
+
+On the **File a complaint** page, citizens can press **Speak** to dictate the complaint description in **Kannada (`kn-IN`)**, **Hindi (`hi-IN`)**, or **English (`en-IN`)** using the browser's built-in Web Speech API. Spoken text is appended after any existing text up to the 1000-character limit and can be edited before submitting. No audio is recorded or saved by the portal; your voice may be sent to your browser's speech service to convert it to text. In browsers without Web Speech API support, the mic button is hidden and typing continues to work normally.
+
 * All texts are written in English inside `_("...")` (templates, `app.py`, and `GPT('...')` in the browser scripts).
 * The Kannada and Hindi version of each text is in **`translations.py`**, one line per text: `"English": ("Kannada", "Hindi"),`.
 * A text without a translation is shown in English, so nothing breaks. To fix a wording, edit that one line.

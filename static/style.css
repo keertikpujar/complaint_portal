@@ -367,5 +367,32 @@ label.auto-filled select { border-color: var(--scan); }
 @keyframes pinPulse { 0% { transform: scale(.5); opacity: .9; } 100% { transform: scale(3.2); opacity: 0; } }
 @keyframes drop2 { 0% { transform: translateY(-70px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .ring, .radar-sweep, .pin-pulse, .pin-wrap, label.auto-filled, .detect-steps li i { animation: none !important; }
+  .ring, .radar-sweep, .pin-pulse, .pin-wrap, label.auto-filled, .detect-steps li i, .voice-dot { animation: none !important; }
+}
+
+/* ---- voice input on complaint form ----------------------------------------------- */
+.char-count { text-align: right; margin: -10px 0 8px; }
+.char-count.is-limit { color: #7d2519; font-weight: 700; }
+.voice-box { border: 1px solid var(--border); background: #f8fafc; border-radius: var(--radius); padding: 12px; margin-bottom: 14px; }
+.voice-box.is-listening { border-color: var(--red); background: #fff5f4; }
+.voice-controls { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.voice-controls[hidden] { display: none; }
+.voice-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; min-width: 140px; padding: 10px 20px; font-size: 1.02rem; }
+.voice-btn svg { flex: 0 0 auto; }
+.voice-btn.is-listening { background: var(--red); border-color: var(--red); }
+.voice-btn.is-listening:hover { background: #922c20; border-color: #922c20; }
+.voice-lang-label { flex: 1 1 180px; margin: 0; font-size: .88rem; }
+.voice-lang-label select { margin-top: 4px; min-height: 50px; }
+.voice-status { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--muted); font-weight: 600; }
+.voice-status[hidden], .voice-interim[hidden] { display: none; }
+.voice-status.is-listening { color: var(--red); }
+.voice-status.voice-error { color: #7d2519; }
+.voice-dot { display: none; width: 10px; height: 10px; border-radius: 50%; background: var(--red); animation: voicePulse 1s ease-in-out infinite; }
+.voice-status.is-listening .voice-dot { display: inline-block; }
+.voice-interim { margin-top: 6px; padding: 8px 10px; background: #fff; border: 1px dashed #d3dae3; border-radius: 4px; color: var(--text); font-style: italic; overflow-wrap: anywhere; }
+.voice-note { margin: 8px 0 0; }
+@keyframes voicePulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.8); } }
+@media (max-width: 520px) {
+  .voice-btn { width: 100%; }
+  .voice-lang-label { flex: 1 1 100%; }
 }
