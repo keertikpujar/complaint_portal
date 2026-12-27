@@ -1050,18 +1050,23 @@ def admin_reset_by_phone():
 @app.route("/submit", methods=["GET", "POST"])
 @login_required("citizen")
 def submit():
+    registered_gp = ensure_panchayat(g.user.panchayat_id)
     if request.method == "POST":
         category = request.form.get("category", "")
         ward = request.form.get("ward", "")
         location = request.form.get("location", "").strip()
         description = request.form.get("description", "").strip()
-        panchayat = ensure_panchayat(request.form.get("panchayat_id") or g.user.panchayat_id)
+        posted_raw = request.form.get("panchayat_id", "").strip()
+        posted_gp = parse_int(posted_raw) if posted_raw else None
         lat, lng, coord_error = parse_coords(request.form.get("latitude"), request.form.get("longitude"))
         errors = []
+        if not registered_gp:
+            errors.append(_("Your account is not linked to a Gram Panchayat. Please contact the administrator."))
+        elif posted_raw and posted_gp != registered_gp.id:
+            errors.append(_("You can file complaints only for your registered Gram Panchayat: {name}.",
+                            name=registered_gp.name))
         if category not in CATEGORIES:
             errors.append(_("Select a complaint category."))
-        if not panchayat:
-            errors.append(_("Select the State, District, Taluk and Gram Panchayat of the problem."))
         if ward not in WARDS:
             errors.append(_("Select a ward."))
         if not 10 <= len(description) <= 1000:
@@ -1082,7 +1087,7 @@ def submit():
             since = datetime.now() - timedelta(hours=24)
             duplicate = Complaint.query.filter(
                 Complaint.user_id == g.user.id, Complaint.category == category,
-                Complaint.ward == ward, Complaint.panchayat_id == panchayat.id,
+                Complaint.ward == ward, Complaint.panchayat_id == registered_gp.id,
                 Complaint.description == description, Complaint.created_at >= since).first()
             if duplicate:
                 flash(_("You already submitted this complaint ({ref}). Showing it below.", ref=duplicate.ref), "error")
@@ -1091,32 +1096,33 @@ def submit():
         if errors:
             for e in errors:
                 flash(e, "error")
-            return render_template("submit.html", form=request.form,
-                                   init=picker_init(request.form.get("panchayat_id") or g.user.panchayat_id))
+            return render_template("submit.html", form=request.form, registered_gp=registered_gp)
 
-        c = Complaint(user_id=g.user.id, panchayat_id=panchayat.id, category=category, ward=ward,
+        c = Complaint(user_id=g.user.id, panchayat_id=registered_gp.id, category=category, ward=ward,
                       location=location, latitude=lat, longitude=lng,
                       description=description, image=image_name)
         db.session.add(c)
         db.session.flush()                               # gives c.id
         c.ref = f"GP-{datetime.now().year}-{c.id:05d}"   # unique complaint ID
         add_update(c, "Submitted", "Complaint registered.", g.user)
-        admins = User.query.filter_by(role="admin", panchayat_id=panchayat.id).all()
+        admins = User.query.filter_by(role="admin", panchayat_id=registered_gp.id).all()
         if admins:
             for admin in admins:
                 notify(admin.id, f"New complaint {c.ref}: {category}, Ward {ward}.", c)
         else:                                            # nobody runs this Panchayat yet: tell the super admins
             for admin in User.query.filter_by(role="superadmin"):
                 notify(admin.id, f"New complaint {c.ref}: {category}, Ward {ward}. "
-                                 f"{panchayat.name} has no admin yet.", c)
+                                 f"{registered_gp.name} has no admin yet.", c)
         notify(g.user.id, f"Your complaint {c.ref} was registered.", c)
         db.session.commit()
         flash(_("Complaint submitted. Your complaint ID is {ref}. Keep it to track progress.", ref=c.ref), "success")
         return redirect(url_for("complaint_detail", ref=c.ref))
     category = request.args.get("category", "")
-    form = {"ward": g.user.ward, "panchayat_id": g.user.panchayat_id,
+    form = {"ward": g.user.ward, "panchayat_id": registered_gp.id if registered_gp else "",
             "category": category if category in CATEGORIES else ""}
-    return render_template("submit.html", form=form, init=picker_init(g.user.panchayat_id))
+    if not registered_gp:
+        flash(_("Your account is not linked to a Gram Panchayat. Please contact the administrator."), "error")
+    return render_template("submit.html", form=form, registered_gp=registered_gp)
 
 
 @app.route("/my")

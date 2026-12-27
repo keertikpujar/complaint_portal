@@ -1,9 +1,8 @@
 {% extends 'base.html' %}
-{% from '_picker.html' import picker %}
 {% block title %}{{ _('File a complaint') }}{% endblock %}
 {% block content %}
 
-<!-- Shown only when open complaints already exist for the chosen Gram Panchayat, category and ward -->
+<!-- Shown only when open complaints already exist for the registered Gram Panchayat, category and ward -->
 <div id="similar" class="card narrow similar" hidden>
   <h2>{{ _('Already reported in your ward?') }}</h2>
   <p class="muted small">{{ _('These problems are still open. If one of them is yours, add yourself to it instead of filing a new complaint. You will still get all its updates.') }}</p>
@@ -15,7 +14,19 @@
   <form method="post" enctype="multipart/form-data" novalidate>
     {% from '_macros.html' import csrf %}{{ csrf() }}
     <h3>{{ _('Where is the problem?') }}</h3>
-    {{ picker('select', init) }}
+    {% if registered_gp %}
+    <div class="gp-readonly">
+      <div class="gp-readonly-label">{{ _('Your Gram Panchayat') }}</div>
+      <div class="gp-readonly-value">{{ registered_gp.label }}</div>
+      <p class="muted small">{{ _('Complaints can only be filed for your registered Gram Panchayat. You can choose any ward inside it.') }}</p>
+      <input type="hidden" name="panchayat_id" class="gp-gp" value="{{ registered_gp.id }}" data-name="{{ registered_gp.name }}">
+    </div>
+    {% else %}
+    <div class="gp-readonly gp-missing">
+      <p class="loc-error">{{ _('Your account is not linked to a Gram Panchayat. Please contact the administrator.') }}</p>
+      <input type="hidden" name="panchayat_id" class="gp-gp" value="" data-name="">
+    </div>
+    {% endif %}
     <label id="ward-label">{{ _('Ward') }}
       <select name="ward" id="ward-select" required>
         <option value="">{{ _('Select ward') }}</option>
@@ -28,7 +39,7 @@
 
     <div class="location-box">
       <strong>{{ _('Location on the map') }}</strong>
-      <p class="muted small">{{ _('Stand at the problem and press the button. The State, District, Taluk, Gram Panchayat and Ward are then filled in for you; please check them.') }}{% if maps_key %} {{ _('You can also tap the map or drag the pin.') }}{% endif %}</p>
+      <p class="muted small">{{ _('Stand at the problem and press the button to pin the location and suggest the ward. Only locations in your registered Gram Panchayat are accepted.') }}{% if maps_key %} {{ _('You can also tap the map or drag the pin.') }}{% endif %}</p>
       <div class="btn-row">
         <button class="btn ghost small" type="button" id="btn-locate">{{ _('Use my current location') }}</button>
         <button class="btn ghost small" type="button" id="btn-detect" hidden>{{ _('Detect area again') }}</button>
@@ -55,7 +66,6 @@
           <li data-step="ward"><i></i><span>{{ _('Ward') }}</span><b></b></li>
         </ol>
       </div>
-      <div id="detect-suggest" class="chips" hidden></div>
       <a id="loc-link" class="small" href="#" target="_blank" rel="noopener" hidden>{{ _('Check this spot on Google Maps') }}</a>
       <div class="map-frame"><div id="loc-map" class="map-box" hidden></div><div class="map-scan" id="map-scan" hidden><span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span><div class="radar-sweep"></div></div></div>
       <input type="hidden" name="latitude" id="loc-lat" value="{{ form.get('latitude', '') }}">
@@ -74,13 +84,12 @@
     <label>{{ _('Photo (optional, PNG or JPG, max 2 MB)') }}
       <input type="file" name="image" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
     </label>
-    <button class="btn block" type="submit">{{ _('Submit new complaint') }}</button>
+    <button class="btn block" type="submit" {{ 'disabled' if not registered_gp }}>{{ _('Submit new complaint') }}</button>
   </form>
 </div>
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/gp_picker.js') }}"></script>
 <script src="{{ url_for('static', filename='js/complaint_location.js') }}"></script>
 <script>
 (function () {
@@ -149,7 +158,7 @@
   category.addEventListener('change', load);
   ward.addEventListener('change', load);
   gp.addEventListener('change', load);
-  setTimeout(load, 1500);          // after the picker has filled in the citizen's own Gram Panchayat
+  load();
 })();
 </script>
 {% endblock %}

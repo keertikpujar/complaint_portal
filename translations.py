@@ -209,6 +209,10 @@ TRANSLATIONS = {
     "Location on the map": ("ನಕ್ಷೆಯಲ್ಲಿ ಸ್ಥಳ", "मानचित्र पर स्थान"),
     "Stand at the problem and press the button. The State, District, Taluk, Gram Panchayat and Ward are then filled in for you; please check them.":
         ("ಸಮಸ್ಯೆ ಇರುವ ಸ್ಥಳದಲ್ಲಿ ನಿಂತು ಬಟನ್ ಒತ್ತಿ. ರಾಜ್ಯ, ಜಿಲ್ಲೆ, ತಾಲ್ಲೂಕು, ಗ್ರಾಮ ಪಂಚಾಯತಿ ಮತ್ತು ವಾರ್ಡ್ ತಾನಾಗಿ ತುಂಬಿಕೊಳ್ಳುತ್ತವೆ; ದಯವಿಟ್ಟು ಪರಿಶೀಲಿಸಿ.", "समस्या वाली जगह पर खड़े होकर बटन दबाएँ। राज्य, जिला, तालुका, ग्राम पंचायत और वार्ड अपने-आप भर जाएँगे; कृपया जाँच लें।"),
+    "Complaints can only be filed for your registered Gram Panchayat. You can choose any ward inside it.":
+        ("ನಿಮ್ಮ ನೋಂದಾಯಿತ ಗ್ರಾಮ ಪಂಚಾಯತಿಗೆ ಮಾತ್ರ ದೂರು ಸಲ್ಲಿಸಬಹುದು. ಅದರೊಳಗಿನ ಯಾವುದೇ ವಾರ್ಡ್ ಅನ್ನು ನೀವು ಆಯ್ಕೆ ಮಾಡಬಹುದು.", "शिकायतें केवल आपकी पंजीकृत ग्राम पंचायत के लिए ही दर्ज की जा सकती हैं। आप इसके भीतर कोई भी वार्ड चुन सकते हैं।"),
+    "Stand at the problem and press the button to pin the location and suggest the ward. Only locations in your registered Gram Panchayat are accepted.":
+        ("ಸಮಸ್ಯೆ ಇರುವ ಸ್ಥಳದಲ್ಲಿ ನಿಂತು ಸ್ಥಳವನ್ನು ಪಿನ್ ಮಾಡಲು ಮತ್ತು ವಾರ್ಡ್ ಸೂಚಿಸಲು ಬಟನ್ ಒತ್ತಿ. ನಿಮ್ಮ ನೋಂದಾಯಿತ ಗ್ರಾಮ ಪಂಚಾಯತಿ ಒಳಗಿನ ಸ್ಥಳಗಳನ್ನು ಮಾತ್ರ ಸ್ವೀಕರಿಸಲಾಗುತ್ತದೆ.", "समस्या वाली जगह पर खड़े होकर स्थान पिन करने और वार्ड सुझाने के लिए बटन दबाएँ। केवल आपकी पंजीकृत ग्राम पंचायत के स्थान ही स्वीकार किए जाएँगे।"),
     "You can also tap the map or drag the pin.": ("ನೀವು ನಕ್ಷೆಯನ್ನು ಟ್ಯಾಪ್ ಮಾಡಬಹುದು ಅಥವಾ ಪಿನ್ ಅನ್ನು ಎಳೆಯಬಹುದು.", "आप मानचित्र पर टैप कर सकते हैं या पिन को खींच सकते हैं।"),
     "Use my current location": ("ನನ್ನ ಈಗಿನ ಸ್ಥಳ ಬಳಸಿ", "मेरा वर्तमान स्थान उपयोग करें"),
     "Detect area again": ("ಪ್ರದೇಶವನ್ನು ಮತ್ತೆ ಪತ್ತೆಹಚ್ಚಿ", "क्षेत्र फिर से पहचानें"),
@@ -468,6 +472,8 @@ TRANSLATIONS = {
     "This mobile number is already registered. Please log in.": ("ಈ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಈಗಾಗಲೇ ನೋಂದಣಿಯಾಗಿದೆ. ದಯವಿಟ್ಟು ಲಾಗಿನ್ ಮಾಡಿ.", "यह मोबाइल नंबर पहले से पंजीकृत है। कृपया लॉगिन करें।"),
     "Select a complaint category.": ("ದೂರಿನ ವರ್ಗವನ್ನು ಆರಿಸಿ.", "शिकायत की श्रेणी चुनें।"),
     "Select the State, District, Taluk and Gram Panchayat of the problem.": ("ಸಮಸ್ಯೆ ಇರುವ ರಾಜ್ಯ, ಜಿಲ್ಲೆ, ತಾಲ್ಲೂಕು ಮತ್ತು ಗ್ರಾಮ ಪಂಚಾಯತಿಯನ್ನು ಆರಿಸಿ.", "समस्या वाले स्थान का राज्य, जिला, तालुका और ग्राम पंचायत चुनें।"),
+    "Your account is not linked to a Gram Panchayat. Please contact the administrator.": ("ನಿಮ್ಮ ಖಾತೆಯು ಯಾವುದೇ ಗ್ರಾಮ ಪಂಚಾಯತಿಗೆ ಜೋಡಣೆಯಾಗಿಲ್ಲ. ದಯವಿಟ್ಟು ನಿರ್ವಾಹಕರನ್ನು ಸಂಪರ್ಕಿಸಿ.", "आपका खाता किसी ग्राम पंचायत से जुड़ा नहीं है। कृपया प्रशासक से संपर्क करें।"),
+    "You can file complaints only for your registered Gram Panchayat: {name}.": ("ನಿಮ್ಮ ನೋಂದಾಯಿತ ಗ್ರಾಮ ಪಂಚಾಯತಿಗೆ ಮಾತ್ರ ದೂರು ಸಲ್ಲಿಸಬಹುದು: {name}.", "आप केवल अपनी पंजीकृत ग्राम पंचायत के लिए ही शिकायत दर्ज कर सकते हैं: {name}।"),
     "Select a ward.": ("ವಾರ್ಡ್ ಆರಿಸಿ.", "वार्ड चुनें।"),
     "Describe the problem in 10 to 1000 characters.": ("ಸಮಸ್ಯೆಯನ್ನು 10 ರಿಂದ 1000 ಅಕ್ಷರಗಳಲ್ಲಿ ವಿವರಿಸಿ.", "समस्या का वर्णन 10 से 1000 अक्षरों में करें।"),
     "Location is too long (max 120 characters).": ("ಸ್ಥಳದ ವಿವರ ತುಂಬಾ ಉದ್ದವಾಗಿದೆ (ಗರಿಷ್ಠ 120 ಅಕ್ಷರಗಳು).", "स्थान का विवरण बहुत लंबा है (अधिकतम 120 अक्षर)।"),
@@ -531,6 +537,13 @@ TRANSLATIONS = {
     "Area detected from the pin. Please check the Gram Panchayat and ward below (the ward could not be detected, please choose it).": ("ಪಿನ್‌ನಿಂದ ಪ್ರದೇಶ ಪತ್ತೆಯಾಗಿದೆ. ಕೆಳಗಿನ ಗ್ರಾಮ ಪಂಚಾಯತಿ ಮತ್ತು ವಾರ್ಡ್ ಪರಿಶೀಲಿಸಿ (ವಾರ್ಡ್ ಪತ್ತೆಯಾಗಲಿಲ್ಲ, ದಯವಿಟ್ಟು ಆರಿಸಿ).", "पिन से क्षेत्र की पहचान हो गई। कृपया नीचे ग्राम पंचायत और वार्ड जाँच लें (वार्ड की पहचान नहीं हो सकी, कृपया चुनें)।"),
     "Part of the area was detected. Please choose the rest from the lists.": ("ಪ್ರದೇಶದ ಒಂದು ಭಾಗ ಪತ್ತೆಯಾಗಿದೆ. ಉಳಿದದ್ದನ್ನು ಪಟ್ಟಿಗಳಿಂದ ಆರಿಸಿ.", "क्षेत्र का कुछ हिस्सा पहचाना गया। बाकी सूचियों से चुनें।"),
     "Could not match this spot to a Gram Panchayat. Please choose the area from the lists.": ("ಈ ಸ್ಥಳವನ್ನು ಯಾವುದೇ ಗ್ರಾಮ ಪಂಚಾಯತಿಗೆ ಹೊಂದಿಸಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಪಟ್ಟಿಗಳಿಂದ ಪ್ರದೇಶವನ್ನು ಆರಿಸಿ.", "इस स्थान को किसी ग्राम पंचायत से मिलाया नहीं जा सका। कृपया सूचियों से क्षेत्र चुनें।"),
+    "Could not match this spot to a Gram Panchayat. You can still submit the complaint for {registered}.": ("ಈ ಸ್ಥಳವನ್ನು ಯಾವುದೇ ಗ್ರಾಮ ಪಂಚಾಯತಿಗೆ ಹೊಂದಿಸಲಾಗಲಿಲ್ಲ. ನೀವು ಇನ್ನೂ {registered} ಗಾಗಿ ದೂರು ಸಲ್ಲಿಸಬಹುದು.", "इस स्थान को किसी ग्राम पंचायत से मिलाया नहीं जा सका। आप फिर भी {registered} के लिए शिकायत दर्ज कर सकते हैं।"),
+    "Could not reach the server. You can still submit the complaint for your registered Gram Panchayat.": ("ಸರ್ವರ್ ತಲುಪಲಾಗಲಿಲ್ಲ. ನೀವು ಇನ್ನೂ ನಿಮ್ಮ ನೋಂದಾಯಿತ ಗ್ರಾಮ ಪಂಚಾಯತಿಗೆ ದೂರು ಸಲ್ಲಿಸಬಹುದು.", "सर्वर तक नहीं पहुँच सके। आप फिर भी अपनी पंजीकृत ग्राम पंचायत के लिए शिकायत दर्ज कर सकते हैं।"),
+    "Could not detect the area. You can still submit the complaint for your registered Gram Panchayat.": ("ಪ್ರದೇಶವನ್ನು ಪತ್ತೆಹಚ್ಚಲಾಗಲಿಲ್ಲ. ನೀವು ಇನ್ನೂ ನಿಮ್ಮ ನೋಂದಾಯಿತ ಗ್ರಾಮ ಪಂಚಾಯತಿಗೆ ದೂರು ಸಲ್ಲಿಸಬಹುದು.", "क्षेत्र की पहचान नहीं हो सकी। आप फिर भी अपनी पंजीकृत ग्राम पंचायत के लिए शिकायत दर्ज कर सकते हैं।"),
+    "not detected": ("ಪತ್ತೆಯಾಗಲಿಲ್ಲ", "पहचाना नहीं गया"),
+    "This location is in {detected} Gram Panchayat. You can file complaints only for {registered}.": ("ಈ ಸ್ಥಳವು {detected} ಗ್ರಾಮ ಪಂಚಾಯತಿಯಲ್ಲಿದೆ. ನೀವು {registered} ಗೆ ಮಾತ್ರ ದೂರು ಸಲ್ಲಿಸಬಹುದು.", "यह स्थान {detected} ग्राम पंचायत में है। आप केवल {registered} के लिए ही शिकायत दर्ज कर सकते हैं।"),
+    "Location matches your registered Gram Panchayat ({registered}). Please check the ward ({detail}).": ("ಸ್ಥಳವು ನಿಮ್ಮ ನೋಂದಾಯಿತ ಗ್ರಾಮ ಪಂಚಾಯತಿಗೆ ({registered}) ಹೊಂದಿಕೆಯಾಗಿದೆ. ದಯವಿಟ್ಟು ವಾರ್ಡ್ ಪರಿಶೀಲಿಸಿ ({detail}).", "स्थान आपकी पंजीकृत ग्राम पंचायत ({registered}) से मेल खाता है। कृपया वार्ड जाँच लें ({detail})।"),
+    "Location matches your registered Gram Panchayat ({registered}). Please choose the ward.": ("ಸ್ಥಳವು ನಿಮ್ಮ ನೋಂದಾಯಿತ ಗ್ರಾಮ ಪಂಚಾಯತಿಗೆ ({registered}) ಹೊಂದಿಕೆಯಾಗಿದೆ. ದಯವಿಟ್ಟು ವಾರ್ಡ್ ಆರಿಸಿ.", "स्थान आपकी पंजीकृत ग्राम पंचायत ({registered}) से मेल खाता है। कृपया वार्ड चुनें।"),
     "This browser cannot detect your location.": ("ಈ ಬ್ರೌಸರ್ ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ಪತ್ತೆಹಚ್ಚಲಾರದು.", "यह ब्राउज़र आपका स्थान नहीं पहचान सकता।"),
     "Detecting your location...": ("ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ಪತ್ತೆಹಚ್ಚಲಾಗುತ್ತಿದೆ...", "आपका स्थान पहचाना जा रहा है..."),
     "Could not detect your location.": ("ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ಪತ್ತೆಹಚ್ಚಲಾಗಲಿಲ್ಲ.", "आपका स्थान नहीं पहचाना जा सका।"),

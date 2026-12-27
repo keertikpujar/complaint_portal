@@ -29,7 +29,8 @@ python demo_data.py
 
 
 
-Workflow: citizen files a complaint > admin of that Gram Panchayat assigns staff > staff updates the status > citizen tracks it and gets notifications.
+Workflow: citizen files a complaint (only in their registered Gram Panchayat, any ward inside it) > admin of that Gram Panchayat assigns staff > staff updates the status > citizen tracks it and gets notifications.
+If a citizen's map pin is detected inside a different Gram Panchayat, the pin is removed with a warning message; if no Gram Panchayat can be detected, the complaint is still allowed for the registered Gram Panchayat.
 
 ## Gram Panchayat list (all of India)
 
