@@ -5,6 +5,7 @@
   <h1>{{ _('Login') }}</h1>
   <form method="post" novalidate>
     {% from '_macros.html' import csrf %}{{ csrf() }}
+    <input type="hidden" name="next" value="{{ next_url or '' }}">
     <label>{{ _('Mobile number') }}
       <input name="phone" inputmode="numeric" maxlength="10" autocomplete="username" required>
     </label>

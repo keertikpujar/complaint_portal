@@ -75,6 +75,8 @@ TRANSLATIONS = {
     "Track status": ("ಸ್ಥಿತಿ ನೋಡಿ", "स्थिति देखें"),
     "You received this ID when you filed the complaint. No login is needed to see its progress.":
         ("ದೂರು ಸಲ್ಲಿಸಿದಾಗ ನಿಮಗೆ ಈ ಐಡಿ ಸಿಕ್ಕಿದೆ. ಪ್ರಗತಿ ನೋಡಲು ಲಾಗಿನ್ ಬೇಕಿಲ್ಲ.", "शिकायत दर्ज करते समय आपको यह आईडी मिली थी। प्रगति देखने के लिए लॉगिन की ज़रूरत नहीं है।"),
+    "You received this ID when you filed the complaint. Log in to track complaints of your Gram Panchayat.":
+        ("ದೂರು ಸಲ್ಲಿಸಿದಾಗ ನಿಮಗೆ ಈ ಐಡಿ ಸಿಕ್ಕಿದೆ. ನಿಮ್ಮ ಗ್ರಾಮ ಪಂಚಾಯತಿಯ ದೂರುಗಳನ್ನು ಹಿಂಬಾಲಿಸಲು ಲಾಗಿನ್ ಮಾಡಿ.", "शिकायत दर्ज करते समय आपको यह आईडी मिली थी। अपनी ग्राम पंचायत की शिकायतें ट्रैक करने के लिए लॉगिन करें।"),
     "Complaints so far": ("ಇಲ್ಲಿಯವರೆಗಿನ ದೂರುಗಳು", "अब तक की शिकायतें"),
     "Complaints filed": ("ಸಲ್ಲಿಸಿದ ದೂರುಗಳು", "दर्ज शिकायतें"),
     "Being worked on": ("ಕೆಲಸ ನಡೆಯುತ್ತಿದೆ", "कार्य जारी है"),
@@ -99,6 +101,8 @@ TRANSLATIONS = {
     "A unique complaint ID": ("ವಿಶಿಷ್ಟ ದೂರು ಐಡಿ", "एक अलग शिकायत आईडी"),
     "Every complaint is registered with its own ID. Keep it to check progress without logging in.":
         ("ಪ್ರತಿ ದೂರು ತನ್ನದೇ ಐಡಿಯೊಂದಿಗೆ ನೋಂದಣಿಯಾಗುತ್ತದೆ. ಲಾಗಿನ್ ಇಲ್ಲದೆ ಪ್ರಗತಿ ನೋಡಲು ಅದನ್ನು ಇಟ್ಟುಕೊಳ್ಳಿ.", "हर शिकायत अपनी आईडी के साथ दर्ज होती है। बिना लॉगिन किए प्रगति देखने के लिए इसे सँभालकर रखें।"),
+    "Every complaint is registered with its own ID. Log in to track complaints of your Gram Panchayat.":
+        ("ಪ್ರತಿ ದೂರು ತನ್ನದೇ ಐಡಿಯೊಂದಿಗೆ ನೋಂದಣಿಯಾಗುತ್ತದೆ. ನಿಮ್ಮ ಗ್ರಾಮ ಪಂಚಾಯತಿಯ ದೂರುಗಳನ್ನು ಹಿಂಬಾಲಿಸಲು ಲಾಗಿನ್ ಮಾಡಿ.", "हर शिकायत अपनी आईडी के साथ दर्ज होती है। अपनी ग्राम पंचायत की शिकायतें ट्रैक करने के लिए लॉगिन करें।"),
     "The right Panchayat": ("ಸರಿಯಾದ ಪಂಚಾಯತಿ", "सही पंचायत"),
     "Your complaint goes to the admin of the Gram Panchayat you choose, who assigns it to a staff member.":
         ("ನಿಮ್ಮ ದೂರು ನೀವು ಆರಿಸಿದ ಗ್ರಾಮ ಪಂಚಾಯತಿಯ ನಿರ್ವಾಹಕರಿಗೆ ಹೋಗುತ್ತದೆ; ಅವರು ಅದನ್ನು ಸಿಬ್ಬಂದಿಗೆ ನಿಯೋಜಿಸುತ್ತಾರೆ.", "आपकी शिकायत आपके चुने हुए ग्राम पंचायत के प्रशासक के पास जाती है, जो उसे किसी कर्मचारी को सौंपते हैं।"),
@@ -142,6 +146,8 @@ TRANSLATIONS = {
     "How do I know what happened to my complaint?": ("ನನ್ನ ದೂರಿಗೆ ಏನಾಯಿತು ಎಂದು ಹೇಗೆ ತಿಳಿಯುವುದು?", "मेरी शिकायत का क्या हुआ, यह कैसे पता चलेगा?"),
     "Use the Track box with your complaint ID, or log in to see My complaints and Notifications.":
         ("ನಿಮ್ಮ ದೂರು ಐಡಿಯೊಂದಿಗೆ ಹಿಂಬಾಲಿಸುವ ಪೆಟ್ಟಿಗೆಯನ್ನು ಬಳಸಿ, ಅಥವಾ ಲಾಗಿನ್ ಆಗಿ ನನ್ನ ದೂರುಗಳು ಮತ್ತು ಅಧಿಸೂಚನೆಗಳನ್ನು ನೋಡಿ.", "अपनी शिकायत आईडी के साथ ट्रैक बॉक्स का उपयोग करें, या लॉगिन करके मेरी शिकायतें और सूचनाएँ देखें।"),
+    "Log in and use the Track box with your complaint ID (for your Gram Panchayat), or see My complaints and Notifications.":
+        ("ಲಾಗಿನ್ ಆಗಿ ನಿಮ್ಮ ಗ್ರಾಮ ಪಂಚಾಯತಿಯ ದೂರು ಐಡಿಯೊಂದಿಗೆ ಹಿಂಬಾಲಿಸುವ ಪೆಟ್ಟಿಗೆಯನ್ನು ಬಳಸಿ, ಅಥವಾ ನನ್ನ ದೂರುಗಳು ಮತ್ತು ಅಧಿಸೂಚನೆಗಳನ್ನು ನೋಡಿ.", "लॉगिन करें और अपनी ग्राम पंचायत की शिकायत आईडी के साथ ट्रैक बॉक्स का उपयोग करें, या मेरी शिकायतें और सूचनाएँ देखें।"),
     "Is my mobile number shown to others?": ("ನನ್ನ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಇತರರಿಗೆ ಕಾಣಿಸುತ್ತದೆಯೇ?", "क्या मेरा मोबाइल नंबर दूसरों को दिखता है?"),
     "No. The public transparency page shows only counts and charts, never names, mobile numbers, descriptions or exact locations.":
         ("ಇಲ್ಲ. ಸಾರ್ವಜನಿಕ ಪಾರದರ್ಶಕತೆ ಪುಟವು ಸಂಖ್ಯೆಗಳು ಮತ್ತು ಚಾರ್ಟ್‌ಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸುತ್ತದೆ; ಹೆಸರು, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ, ವಿವರಣೆ ಅಥವಾ ನಿಖರ ಸ್ಥಳವನ್ನು ಎಂದಿಗೂ ತೋರಿಸುವುದಿಲ್ಲ.", "नहीं। सार्वजनिक पारदर्शिता पृष्ठ केवल गिनती और चार्ट दिखाता है, नाम, मोबाइल नंबर, विवरण या सटीक स्थान कभी नहीं।"),
@@ -439,6 +445,8 @@ TRANSLATIONS = {
 
     # ---- Messages shown after an action (flash messages) and errors ----
     "Please log in to continue.": ("ಮುಂದುವರಿಯಲು ದಯವಿಟ್ಟು ಲಾಗಿನ್ ಮಾಡಿ.", "आगे बढ़ने के लिए कृपया लॉगिन करें।"),
+    "Please log in to track a complaint.": ("ದೂರನ್ನು ಹಿಂಬಾಲಿಸಲು ದಯವಿಟ್ಟು ಲಾಗಿನ್ ಮಾಡಿ.", "शिकायत ट्रैक करने के लिए कृपया लॉगिन करें।"),
+    "You can track only complaints of your own Gram Panchayat.": ("ನಿಮ್ಮದೇ ಗ್ರಾಮ ಪಂಚಾಯತಿಯ ದೂರುಗಳನ್ನು ಮಾತ್ರ ಹಿಂಬಾಲಿಸಬಹುದು.", "आप केवल अपनी ग्राम पंचायत की शिकायतें ही ट्रैक कर सकते हैं।"),
     "No complaint found with that ID. Please check and try again.": ("ಆ ಐಡಿಯ ಯಾವುದೇ ದೂರು ಸಿಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", "इस आईडी की कोई शिकायत नहीं मिली। कृपया जाँचकर फिर प्रयास करें।"),
     "Registration successful. Please log in.": ("ನೋಂದಣಿ ಯಶಸ್ವಿಯಾಗಿದೆ. ದಯವಿಟ್ಟು ಲಾಗಿನ್ ಮಾಡಿ.", "पंजीकरण सफल रहा। कृपया लॉगिन करें।"),
     "Welcome, {name}.": ("ಸ್ವಾಗತ, {name}.", "स्वागत है, {name}।"),

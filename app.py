@@ -24,6 +24,7 @@ import uuid
 from collections import defaultdict
 from datetime import datetime, timedelta
 from functools import wraps
+from urllib.parse import urlsplit
 
 from flask import (Flask, Response, abort, flash, g, jsonify, make_response, redirect,
                    render_template, request, session, url_for)
@@ -439,10 +440,32 @@ def manages(c):
     return g.user.role == "superadmin" or (g.user.role == "admin" and c.panchayat_id == g.user.panchayat_id)
 
 
+def safe_next_url(target):
+    """Allow only safe internal relative redirect paths (never another host or scheme)."""
+    if not target or not isinstance(target, str):
+        return None
+    if len(target) > 500 or not target.startswith("/") or target.startswith("//"):
+        return None
+    if "\\" in target or "\r" in target or "\n" in target:
+        return None
+    parts = urlsplit(target)
+    if parts.scheme or parts.netloc:
+        return None
+    return target
+
+
 def can_view(c):
     return (manages(c) or c.user_id == g.user.id or c.assigned_to == g.user.id
             or (c.panchayat_id is not None and c.panchayat_id == g.user.panchayat_id
                 and is_supporter(c, g.user.id)))
+
+
+def can_track(c):
+    """Super admin can track all complaints; everyone else only complaints of their own Gram Panchayat."""
+    if g.user.role == "superadmin":
+        return True
+    return (g.user.panchayat_id is not None and c.panchayat_id is not None
+            and c.panchayat_id == g.user.panchayat_id)
 
 
 def can_update(c):
@@ -760,7 +783,11 @@ def index():
 
 @app.route("/track")
 def track():
-    """Anyone can check a complaint's progress using only its unique ID."""
+    """Track a complaint's progress (login required; restricted to the user's own Gram Panchayat)."""
+    if not g.user:
+        next_url = safe_next_url(request.full_path.rstrip("?"))
+        flash(_("Please log in to track a complaint."), "error")
+        return redirect(url_for("login", next=next_url) if next_url else url_for("login"))
     ref = request.args.get("ref", "").strip().upper()
     complaint = None
     if len(ref) > MAX_REF_LEN:
@@ -770,6 +797,9 @@ def track():
         complaint = Complaint.query.filter_by(ref=ref).first()
         if not complaint:
             flash(_("No complaint found with that ID. Please check and try again."), "error")
+        elif not can_track(complaint):
+            flash(_("You can track only complaints of your own Gram Panchayat."), "error")
+            complaint = None
     return render_template("track.html", ref=ref, c=complaint)
 
 
@@ -879,6 +909,7 @@ def register():
 def login():
     if g.user:
         return redirect(home_for(g.user))
+    next_url = safe_next_url(request.form.get("next") if request.method == "POST" else request.args.get("next", ""))
     if request.method == "POST":
         phone = request.form.get("phone", "").strip()
         password = request.form.get("password", "")
@@ -887,7 +918,7 @@ def login():
         if retry_after > 0:
             mins = max(1, math.ceil(retry_after / 60))
             flash(_("Too many wrong passwords. Please wait {n} minute(s) and try again.", n=mins), "error")
-            resp = make_response(render_template("login.html"), 429)
+            resp = make_response(render_template("login.html", next_url=next_url), 429)
             resp.headers["Retry-After"] = str(retry_after)
             return resp
         user = User.query.filter_by(phone=phone).first()
@@ -895,17 +926,17 @@ def login():
             clear_login_attempts(phone)
             create_session(user)
             flash(_("Welcome, {name}.", name=user.name), "success")
-            return redirect(home_for(user))
+            return redirect(next_url or home_for(user))
         record_failed_login(phone, ip)
         retry_after = login_locked_seconds(phone, ip)
         if retry_after > 0:
             mins = max(1, math.ceil(retry_after / 60))
             flash(_("Too many wrong passwords. Please wait {n} minute(s) and try again.", n=mins), "error")
-            resp = make_response(render_template("login.html"), 429)
+            resp = make_response(render_template("login.html", next_url=next_url), 429)
             resp.headers["Retry-After"] = str(retry_after)
             return resp
         flash(_("Wrong mobile number or password."), "error")
-    return render_template("login.html")
+    return render_template("login.html", next_url=next_url)
 
 
 @app.route("/logout", methods=["GET", "POST"])
